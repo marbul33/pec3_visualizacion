@@ -1,0 +1,3954 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La ilusión del huésped indeciso. PEC 3 Analítica Visual y Data Storytelling</title>
+  <!-- D3.js v7 oficial con respaldo CDN secundario -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script>
+    if (!window.d3) {
+      document.write('<script src="https://d3js.org/d3.v7.min.js"><\/script>');
+    }
+  </script>
+  <style>
+    :root {
+      --navy: #1b365d;
+      --navy-dark: #132744;
+      --navy-soft: #eef3f8;
+      --bg-page: #ffffff;
+      --bg-subtle: #f7f9fb;
+      --ink-primary: #111827;
+      --ink-secondary: #374151;
+      --ink-muted: #5f6c7b;
+      --rule: #d8e0e8;
+      --rule-light: #e9eef3;
+      /* Paleta científica Okabe-Ito accesible para daltonismo */
+      --c-risk: #D55E00;
+      --c-intl: #0072B2;
+      --c-safe: #009E73;
+      --c-resort: #E69F00;
+      --font-serif: Georgia, "Source Serif 4", Cambria, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sidebar-w: 272px;
+      --r: 2px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      line-height: 1.66;
+      font-size: 15.5px;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--sidebar-w);
+      height: 100vh;
+      background: var(--navy);
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 22px 22px;
+      border-right: 1px solid var(--navy-dark);
+      z-index: 100;
+      overflow-y: auto;
+    }
+    .sidebar-brand {
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      margin-bottom: 20px;
+    }
+    .sidebar-kicker {
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .sidebar-title {
+      font-family: var(--font-serif);
+      font-size: 1.12rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .sidebar-meta {
+      font-size: 0.77rem;
+      color: #9fb3cc;
+    }
+
+    .sidebar-section-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #9fb3cc;
+      margin-bottom: 8px;
+      margin-top: 4px;
+    }
+    .toc-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 26px;
+    }
+    .toc-link {
+      display: block;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #d8e2ee;
+      padding: 7px 10px 7px 12px;
+      border-left: 3px solid transparent;
+      border-radius: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .toc-link:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+    .toc-link.active {
+      background: rgba(255, 255, 255, 0.12);
+      border-left-color: var(--c-resort);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .scope-panel {
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .scope-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .scope-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: var(--r);
+      padding: 8px 11px;
+      font-family: var(--font-sans);
+      font-size: 0.80rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .scope-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+    }
+    .scope-btn.active {
+      background: #ffffff;
+      color: var(--navy);
+      border-color: #ffffff;
+      font-weight: 700;
+    }
+    .scope-btn span {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 400;
+      opacity: 0.82;
+      margin-top: 1px;
+    }
+
+    .sidebar-foot {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.72rem;
+      color: #9fb3cc;
+      line-height: 1.45;
+    }
+
+    .doc-main {
+      margin-left: var(--sidebar-w);
+      min-height: 100vh;
+    }
+    .doc-container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 46px 52px 84px;
+    }
+
+    .qmd-header {
+      padding-bottom: 28px;
+      border-bottom: 2px solid var(--navy);
+      margin-bottom: 28px;
+    }
+    .qmd-meta-line {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--navy);
+      margin-bottom: 10px;
+    }
+    .qmd-header h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.95rem, 3.1vw, 2.55rem);
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+      margin-bottom: 14px;
+    }
+    .qmd-subtitle {
+      font-size: 1.05rem;
+      color: var(--ink-secondary);
+      max-width: 860px;
+      margin-bottom: 20px;
+    }
+    .qmd-byline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      padding-top: 12px;
+      border-top: 1px solid var(--rule-light);
+    }
+    .qmd-byline strong { color: var(--ink-primary); }
+
+    .big-idea-block {
+      background: var(--navy-soft);
+      border-left: 4px solid var(--navy);
+      border-top: 1px solid #d5e0ec;
+      border-right: 1px solid #d5e0ec;
+      border-bottom: 1px solid #d5e0ec;
+      border-radius: var(--r);
+      padding: 18px 22px;
+      margin: 24px 0 28px;
+    }
+    .big-idea-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .big-idea-text {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      line-height: 1.56;
+      color: var(--ink-primary);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 2px solid var(--navy);
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg-page);
+      margin-bottom: 12px;
+    }
+    .kpi-cell {
+      padding: 16px 18px;
+      border-right: 1px solid var(--rule-light);
+    }
+    .kpi-cell:last-child { border-right: none; }
+    .kpi-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 1.62rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+      line-height: 1.15;
+      margin-bottom: 5px;
+    }
+    .kpi-value.accent-risk { color: var(--c-risk); }
+    .kpi-value.accent-safe { color: var(--c-safe); }
+    .kpi-value.accent-navy { color: var(--navy); }
+    .kpi-note {
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+
+    .qmd-section {
+      padding-top: 44px;
+      margin-top: 44px;
+      border-top: 1px solid var(--rule);
+      scroll-margin-top: 20px;
+    }
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .qmd-section h2 {
+      font-family: var(--font-serif);
+      font-size: 1.65rem;
+      line-height: 1.24;
+      color: var(--ink-primary);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule-light);
+      margin-bottom: 14px;
+    }
+    .qmd-section h3 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-bottom: 8px;
+    }
+    .narrative-p {
+      color: var(--ink-secondary);
+      margin-bottom: 16px;
+      max-width: 880px;
+    }
+    .narrative-p strong { color: var(--ink-primary); }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: var(--r);
+      color: var(--navy);
+    }
+
+    .chart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      margin: 18px 0 14px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ctrl-btn {
+      font-family: var(--font-sans);
+      font-size: 0.81rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border: 1px solid #c6d1de;
+      border-radius: var(--r);
+      background: #ffffff;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .ctrl-btn:hover {
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+    .ctrl-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+    .ctrl-btn.active-risk {
+      background: var(--c-risk);
+      border-color: var(--c-risk);
+      color: #ffffff;
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.80rem;
+      color: var(--ink-secondary);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+    .swatch {
+      width: 11px;
+      height: 11px;
+      display: inline-block;
+      border-radius: 1px;
+    }
+    .swatch-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .figure-block {
+      margin: 12px 0 18px;
+      overflow-x: auto;
+    }
+    svg.d3-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .figure-caption {
+      font-size: 0.80rem;
+      color: var(--ink-muted);
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dotted var(--rule);
+    }
+
+    .two-col-charts {
+      display: grid;
+      grid-template-columns: 1.52fr 1fr;
+      gap: 28px;
+      align-items: start;
+      margin-top: 14px;
+    }
+
+    .qmd-callout {
+      margin-top: 18px;
+      padding: 13px 18px;
+      background: var(--bg-subtle);
+      border-left: 4px solid var(--navy);
+      border-top: 1px solid var(--rule-light);
+      border-right: 1px solid var(--rule-light);
+      border-bottom: 1px solid var(--rule-light);
+      border-radius: var(--r);
+      font-size: 0.91rem;
+      color: var(--ink-secondary);
+    }
+    .qmd-callout strong { color: var(--ink-primary); }
+    .qmd-callout.callout-warn {
+      border-left-color: var(--c-risk);
+      background: #fdf8f4;
+    }
+    .qmd-callout.callout-tip {
+      border-left-color: var(--c-safe);
+      background: #f4faf7;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 1.25fr;
+      gap: 28px;
+      align-items: start;
+      margin-top: 18px;
+    }
+    .slider-row {
+      padding: 14px 16px;
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--c-safe);
+      border-radius: var(--r);
+      background: var(--bg-subtle);
+      margin-bottom: 12px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .slider-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .slider-val {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--c-safe);
+    }
+    .slider-desc {
+      font-size: 0.79rem;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--navy);
+      cursor: pointer;
+    }
+
+    .conclusions-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      margin-top: 26px;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule);
+    }
+    .conc-col {
+      border-top: 3px solid var(--navy);
+      padding-top: 12px;
+    }
+    .conc-col h3 {
+      font-size: 0.94rem;
+      margin-bottom: 6px;
+      color: var(--ink-primary);
+    }
+    .conc-col p {
+      font-size: 0.87rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    .qmd-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-top: 14px;
+    }
+    .qmd-table th {
+      text-align: left;
+      background: var(--navy);
+      color: #ffffff;
+      padding: 9px 12px;
+      font-weight: 700;
+      border: 1px solid var(--navy);
+    }
+    .qmd-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+    .qmd-table tr:nth-child(even) td {
+      background: var(--bg-subtle);
+    }
+    .qmd-table td strong { color: var(--ink-primary); }
+
+    .d3-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      background: rgba(17, 24, 39, 0.96);
+      color: #f8fafc;
+      padding: 10px 13px;
+      border-radius: var(--r);
+      font-size: 0.80rem;
+      line-height: 1.46;
+      max-width: 295px;
+      border-left: 3px solid var(--c-resort);
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+    .d3-tooltip .tt-title {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #fcd34d;
+      margin-bottom: 5px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .d3-tooltip .tt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .d3-tooltip .tt-val { font-weight: 700; }
+
+    .doc-footer {
+      margin-top: 56px;
+      padding-top: 18px;
+      border-top: 1px solid var(--rule);
+      font-size: 0.79rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    @media (max-width: 980px) {
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        padding: 20px;
+      }
+      .doc-main { margin-left: 0; }
+      .doc-container { padding: 28px 20px 64px; }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .kpi-cell { border-bottom: 1px solid var(--rule-light); }
+      .two-col-charts, .sim-grid, .conclusions-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA LATERAL VERTICAL FIJA (#1b365d) -->
+  <aside class="sidebar" aria-label="Índice y filtros globales">
+    <div>
+      <div class="sidebar-brand">
+        <div class="sidebar-kicker">PEC 3. Visualización de Datos</div>
+        <div class="sidebar-title">La ilusión del huésped indeciso</div>
+        <div class="sidebar-meta">Lisboa y Algarve (2015 a 2017)</div>
+      </div>
+
+      <div class="sidebar-section-label">Contenido</div>
+      <nav class="toc-nav">
+        <a href="#inicio" class="toc-link active">Inicio y resumen ejecutivo</a>
+        <a href="#cap1" class="toc-link">1. El espejismo agregado</a>
+        <a href="#cap2" class="toc-link">2. La paradoja del PMS</a>
+        <a href="#cap3" class="toc-link">3. Estacionalidad y 13,1 M€</a>
+        <a href="#cap4" class="toc-link">4. Las palancas reales</a>
+        <a href="#cap5" class="toc-link">5. Simulador y conclusiones</a>
+        <a href="#anexo" class="toc-link">Anexo. Proceso e insights</a>
+      </nav>
+
+      <div class="scope-panel" role="group" aria-label="Filtrar por tipo de hotel">
+        <div class="sidebar-section-label">Ámbito de análisis</div>
+        <div class="scope-stack">
+          <button class="scope-btn active" data-scope="all">
+            Ambos hoteles
+            <span>117 395 reservas válidas</span>
+          </button>
+          <button class="scope-btn" data-scope="city">
+            City Hotel (Lisboa)
+            <span>78 089 reservas urbanas</span>
+          </button>
+          <button class="scope-btn" data-scope="resort">
+            Resort Hotel (Algarve)
+            <span>39 306 reservas vacacionales</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-foot">
+      Datos: Antonio, de Almeida y Nunes (2019).<br />
+      Motor: <span id="engine-badge">D3.js v7</span>. UOC.
+    </div>
+  </aside>
+
+  <!-- CUERPO EDITORIAL CONTINUO ESTILO QUARTO (.qmd) -->
+  <main class="doc-main">
+    <article class="doc-container">
+
+      <!-- CABECERA -->
+      <header id="inicio" class="qmd-header">
+        <div class="qmd-meta-line">Analítica Visual, Data Storytelling y Presentación de Resultados. PEC 3</div>
+        <h1>La ilusión del huésped indeciso: anatomía de 13,1&nbsp;M€ perdidos en cancelaciones hoteleras</h1>
+        <p class="qmd-subtitle">
+          Una lectura rápida de las 117 395 reservas válidas en Lisboa y el Algarve apunta al cliente residente en Portugal por cancelar el <strong>58,1&nbsp;%</strong> de sus estancias. Al desagregar los datos, el análisis desmonta ese espejismo estadístico y muestra las dos palancas reales sobre las que puede actuar la dirección comercial.
+        </p>
+        <div class="qmd-byline">
+          <span><strong>Autor:</strong> Marius Bulat Simon</span>
+          <span><strong>Público destinatario:</strong> Equipos de gestión de ingresos y dirección comercial hotelera</span>
+          <span><strong>Periodo analizado:</strong> De julio de 2015 a agosto de 2017</span>
+        </div>
+      </header>
+
+      <!-- IDEA PRINCIPAL -->
+      <div class="big-idea-block">
+        <div class="big-idea-label">Idea principal (Big Idea)</div>
+        <p class="big-idea-text">
+          Más allá del espejismo estadístico que señala al cliente portugués, la pérdida real de <strong>13,12&nbsp;M€</strong> por cancelaciones no protegidas en Lisboa y el Algarve está impulsada por reservas sin depósito en agencias en línea realizadas con más de 30 días de antelación y sin peticiones especiales, lo que aconseja sustituir penalizaciones por origen geográfico por políticas dinámicas según antelación y microcompromisos del huésped.
+        </p>
+      </div>
+
+      <!-- BANDA DE KPIs -->
+      <section class="kpi-strip" aria-label="Indicadores clave del ámbito seleccionado">
+        <div class="kpi-cell">
+          <div class="kpi-label">Reservas válidas</div>
+          <div class="kpi-value accent-navy" id="kpi-bookings">117 395</div>
+          <div class="kpi-note" id="kpi-bookings-note">Depuradas de 119 390 registros originales</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Tasa de cancelación</div>
+          <div class="kpi-value accent-risk" id="kpi-cancel-rate">37,5 %</div>
+          <div class="kpi-note" id="kpi-cancel-note">44 009 reservas anuladas antes del registro</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Brecha aparente PRT frente a Int.</div>
+          <div class="kpi-value" id="kpi-gap">58,1% frente a 23,8%</div>
+          <div class="kpi-note" id="kpi-gap-note">En Online TA sin depósito: 46,0% frente a 34,5%</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Pérdida neta no protegida</div>
+          <div class="kpi-value accent-safe" id="kpi-lost-rev">13,12 M€</div>
+          <div class="kpi-note" id="kpi-lost-note">Descontando 3,60 M€ en tarifas Non Refund</div>
+        </div>
+      </section>
+
+      <!-- CAPÍTULO 1 -->
+      <section id="cap1" class="qmd-section">
+        <div class="section-kicker">Capítulo 1. La observación inicial</div>
+        <h2>1. El sospechoso evidente: cuando el agregado señala al cliente nacional</h2>
+        <p class="narrative-p">
+          El gráfico <strong>Marimekko (mosaico proporcional ordenado)</strong> representa los 15 principales países emisores (al menos 1000 reservas). El <strong>ancho</strong> de cada columna codifica el volumen de mercado del país y la <strong>altura bermellón</strong> su tasa de cancelación. En la vista bruta, Portugal (<code>PRT</code>) destaca con claridad. Al seleccionar la segunda opción se excluyen las tarifas no reembolsables (<code>Non Refund</code>) y se observa el cambio inmediato en la distribución.
+        </p>
+
+        <div class="chart-controls">
+          <div class="btn-group" role="group" aria-label="Modo de tarifas Marimekko">
+            <button class="ctrl-btn active-risk" id="btn-mari-all">1. Vista bruta (todas las tarifas)</button>
+            <button class="ctrl-btn" id="btn-mari-nd">2. Solo reservas sin depósito (No Deposit)</button>
+          </div>
+          <div class="legend-inline">
+            <span class="legend-item"><span class="swatch" style="background:#D55E00"></span>Portugal (canceladas)</span>
+            <span class="legend-item"><span class="swatch" style="background:#E07A5F"></span>Otros países (canceladas)</span>
+            <span class="legend-item"><span class="swatch" style="background:#0072B2"></span>Estancia efectiva</span>
+          </div>
+        </div>
+
+        <div class="figure-block">
+          <svg id="svg-marimekko" class="d3-canvas" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="figure-caption">Figura 1. Gráfico Marimekko de los 15 países con mayor volumen. Al situar el cursor sobre cualquier país se muestra el detalle exacto de reservas, ADR mediano y pérdida sin depósito.</div>
+        </div>
+
+        <div class="qmd-callout callout-warn" id="callout-cap1">
+          <strong>Hallazgo clave al filtrar:</strong> Al retirar las tarifas <code>Non Refund</code>, Portugal pierde de golpe <strong>14 175 reservas anómalas</strong> y su cancelación desciende casi <strong>18 puntos porcentuales</strong>. En Lisboa cae del 66,7&nbsp;% al 42,2&nbsp;%, prácticamente al mismo nivel que China (42,7&nbsp;%) y Brasil (40,8&nbsp;%).
+        </div>
+      </section>
+
+      <!-- CAPÍTULO 2 -->
+      <section id="cap2" class="qmd-section">
+        <div class="section-kicker">Capítulo 2. Desagregación al estilo de Hans Rosling</div>
+        <h2>2. La paradoja de las tarifas «Non Refund» y el sesgo del sistema PMS</h2>
+        <p class="narrative-p">
+          El <strong>99,4&nbsp;%</strong> de las reservas supuestamente <em>no reembolsables</em> (<code>Non Refund</code>, 14 493 de 14 586) terminan canceladas y el <strong>97,3&nbsp;%</strong> figuran como portuguesas. Según documentan <em>Antonio, de Almeida y Nunes (2019)</em>, el sistema de gestión hotelera (PMS) solo valida el pasaporte del huésped en el momento de la llegada al establecimiento; por ello, los cupos de grupos y agencias anulados antes del registro quedan asignados por defecto a <code>PRT</code>.
+        </p>
+
+        <div class="chart-controls">
+          <div class="btn-group">
+            <button class="ctrl-btn active" id="btn-cap2-sankey">Vista A. Flujo Sankey (origen, canal, depósito y estado)</button>
+            <button class="ctrl-btn" id="btn-cap2-dumbbell">Vista B. Comparación por canal (gráfico Dumbbell)</button>
+          </div>
+          <div class="btn-group" id="dumbbell-subtoggle" style="display:none;">
+            <button class="ctrl-btn active-risk" id="btn-db-all">Vista bruta (con Non Refund)</button>
+            <button class="ctrl-btn" id="btn-db-nd">Comparación justa (solo No Deposit)</button>
+          </div>
+        </div>
+
+        <div class="figure-block" id="wrap-sankey">
+          <svg id="svg-sankey" class="d3-canvas" viewBox="0 0 960 440" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="figure-caption">Figura 2A. Diagrama de flujo Sankey en cuatro etapas. Al situar el cursor sobre cualquier banda se aísla su peso exacto sobre el total.</div>
+        </div>
+
+        <div class="figure-block" id="wrap-dumbbell" style="display:none;">
+          <svg id="svg-dumbbell" class="d3-canvas" viewBox="0 0 960 400" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="figure-caption">Figura 2B. Comparación de tasas de cancelación entre cliente internacional (azul) y residente registrado como Portugal (bermellón) por segmento comercial.</div>
+        </div>
+
+        <div class="qmd-callout" id="callout-cap2">
+          <strong>Implicación para la dirección comercial:</strong> En el mayor canal de cliente individual, las <strong>Agencias en línea (<code>Online TA</code>) sin depósito</strong>, el cliente internacional aporta el <strong>79,2&nbsp;% del volumen global (y el 86,2&nbsp;% en Lisboa)</strong> con una cancelación muy elevada (<strong>34,5&nbsp;% global y 36,7&nbsp;% en Lisboa</strong>). Penalizar el pasaporte portugués dejaría sin atender el grueso de la pérdida digital real.
+        </div>
+      </section>
+
+      <!-- CAPÍTULO 3 -->
+      <section id="cap3" class="qmd-section">
+        <div class="section-kicker">Capítulo 3. Dimensión financiera y estacional</div>
+        <h2>3. Dos calendarios opuestos: sangría sostenida en Lisboa frente al pico estival del Algarve</h2>
+        <p class="narrative-p">
+          Descontando los 3,60&nbsp;M€ bajo tarifa <code>Non Refund</code>, la pérdida neta desprotegida asciende a <strong>13,12&nbsp;M€</strong> (7,72&nbsp;M€ en Lisboa y 5,40&nbsp;M€ en el Algarve). Al analizar los datos mes a mes aflora además la <strong>inversión estacional del precio (ADR)</strong>: Lisboa presenta una mediana anual superior (100,0&nbsp;€ frente a 76,8&nbsp;€), pero en agosto el Algarve multiplica por <strong>4,1</strong> su tarifa invernal hasta alcanzar los <strong>189,0&nbsp;€</strong>.
+        </p>
+
+        <div class="chart-controls">
+          <div class="btn-group">
+            <button class="ctrl-btn active" id="btn-seas-rev">Pérdida neta desprotegida mensual (M€)</button>
+            <button class="ctrl-btn" id="btn-seas-adr">Inversión estacional del precio mediano, ADR (€)</button>
+          </div>
+          <div class="legend-inline">
+            <span class="legend-item"><span class="swatch-dot" style="background:#0072B2"></span>City Hotel (Lisboa)</span>
+            <span class="legend-item"><span class="swatch-dot" style="background:#E69F00"></span>Resort Hotel (Algarve)</span>
+          </div>
+        </div>
+
+        <div class="figure-block">
+          <svg id="svg-seasonality" class="d3-canvas" viewBox="0 0 960 390" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="figure-caption">Figura 3. Evolución mensual comparada entre Lisboa y el Algarve. La banda sombreada destaca el bimestre de julio y agosto.</div>
+        </div>
+
+        <div class="qmd-callout callout-warn">
+          <strong>Concentración del riesgo económico:</strong> El Resort Hotel del Algarve pierde <strong>3,02&nbsp;M€ sin depósito solo entre julio y agosto</strong> (el 56&nbsp;% de toda su pérdida anual concentrado en dos meses), mientras que el City Hotel de Lisboa acusa un goteo sostenido entre abril y octubre (5,71&nbsp;M€).
+        </div>
+      </section>
+
+      <!-- CAPÍTULO 4 -->
+      <section id="cap4" class="qmd-section">
+        <div class="section-kicker">Capítulo 4. Las dos palancas conductuales reales</div>
+        <h2>4. Antelación y compromiso: basta una petición especial para reducir drásticamente el riesgo</h2>
+        <p class="narrative-p">
+          Dentro de las <strong>102 647 reservas reales sin depósito (<code>No Deposit</code>)</strong>, dos variables explican de forma estable las cancelaciones en ambos hoteles: los días de antelación (<code>lead_time</code>) y el registro de al menos una preferencia específica (<code>total_of_special_requests</code>: cuna, planta alta, tipo de cama u hora de llegada).
+        </p>
+
+        <div class="two-col-charts">
+          <div>
+            <h3>A. Curvas de cancelación por antelación (solo No Deposit)</h3>
+            <div class="legend-inline" style="margin-bottom:8px;">
+              <span class="legend-item"><span class="swatch-dot" style="background:#D55E00"></span>0 peticiones (sin interacción)</span>
+              <span class="legend-item"><span class="swatch-dot" style="background:#009E73"></span>1 o más peticiones (huésped vinculado)</span>
+            </div>
+            <div class="figure-block">
+              <svg id="svg-levers" class="d3-canvas" viewBox="0 0 580 365" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+
+          <div>
+            <h3>B. Escalera de compromiso (de 0 a 5 peticiones)</h3>
+            <p style="font-size:0.80rem; color:var(--ink-muted); margin-bottom:8px;">Tasa de cancelación en <code>No Deposit</code> según número de peticiones:</p>
+            <div class="figure-block">
+              <svg id="svg-ladder" class="d3-canvas" viewBox="0 0 380 365" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="qmd-callout callout-tip" id="callout-cap4">
+          <strong>Patrón consistente en todos los tramos:</strong> Incluso reservando con la misma antelación (de 3 a 6 meses vista), quienes registran al menos una petición especial cancelan un <strong>26,0&nbsp;%</strong> frente al <strong>43,6&nbsp;%</strong> de quienes no registran ninguna (una reducción de <strong>17,6 puntos porcentuales</strong>; en Lisboa la diferencia llega a <strong>24,1 puntos</strong> entre 6 y 12 meses).
+        </div>
+      </section>
+
+      <!-- CAPÍTULO 5 -->
+      <section id="cap5" class="qmd-section">
+        <div class="section-kicker">Capítulo 5. De la evidencia a la decisión</div>
+        <h2>5. Simulador de impacto: cómo recuperar ingresos sin penalizar por nacionalidad</h2>
+        <p class="narrative-p">
+          La pérdida no protegida (<strong id="sim-total-inline">13,12&nbsp;M€</strong>) se ha particionado en <strong>tres bolsas mutuamente excluyentes</strong> (sin doble conteo). Los controles inferiores permiten ajustar el alcance de cada palanca para estimar el ingreso recuperable en el ámbito seleccionado en la barra lateral.
+        </p>
+
+        <div class="chart-controls">
+          <div class="btn-group">
+            <button class="ctrl-btn active" id="btn-sim-recommended">Escenario recomendado (realista)</button>
+            <button class="ctrl-btn" id="btn-sim-ambitious">Escenario ambicioso</button>
+            <button class="ctrl-btn" id="btn-sim-zero">Situación actual (0 %)</button>
+          </div>
+          <div style="font-size:0.86rem; font-weight:700; color:var(--c-safe);" id="sim-headline-saving">
+            Recuperación estimada: +3,15 M€ (24,0 %)
+          </div>
+        </div>
+
+        <div class="sim-grid">
+          <div>
+            <div class="slider-row">
+              <div class="slider-head">
+                <span class="slider-title">1. Contacto proactivo y microcompromiso postreserva</span>
+                <span class="slider-val" id="val-s1">25 %</span>
+              </div>
+              <p class="slider-desc">
+                Bolsa de reservas con <strong>0 peticiones y más de 30 días</strong> (<span id="pool1-lbl">6,44 M€</span>): correo interactivo 30 días antes para confirmar preferencias y detectar reservas fantasma.
+              </p>
+              <input type="range" id="slider-1" min="0" max="50" step="5" value="25" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <span class="slider-title">2. Depósito parcial escalonado en OTA (más de 90 días)</span>
+                <span class="slider-val" id="val-s2">30 %</span>
+              </div>
+              <p class="slider-desc">
+                Bolsa restante en <strong>Online TA a más de 90 días</strong> (<span id="pool2-lbl">2,53 M€</span>): señal reembolsable hasta 14 días antes para frenar bloqueos especulativos múltiples.
+              </p>
+              <input type="range" id="slider-2" min="0" max="60" step="5" value="30" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <span class="slider-title">3. Reventa ágil y sobreventa controlada (hasta 90 días)</span>
+                <span class="slider-val" id="val-s3">20 %</span>
+              </div>
+              <p class="slider-desc">
+                Cancelaciones de <strong>corto y medio plazo</strong> (<span id="pool3-lbl">4,16 M€</span>): alertas predictivas por antelación y ausencia de peticiones en temporada alta.
+              </p>
+              <input type="range" id="slider-3" min="0" max="50" step="5" value="20" />
+            </div>
+          </div>
+
+          <div class="figure-block">
+            <svg id="svg-simulator" class="d3-canvas" viewBox="0 0 540 355" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+
+        <div class="conclusions-strip">
+          <div class="conc-col">
+            <h3>No penalizar el origen geográfico</h3>
+            <p>El 58,1&nbsp;% de cancelación en <code>PRT</code> está distorsionado por cupos <code>Non Refund</code>, grupos y el registro por defecto del PMS. Castigar al cliente nacional perjudicaría el canal directo más fiel (20,6&nbsp;% de cancelación).</p>
+          </div>
+          <div class="conc-col">
+            <h3>Actuar a partir de los 30 días</h3>
+            <p>En reservas sin depósito el riesgo salta del 9,7&nbsp;% (de 0 a 7 días) al rango del 38&nbsp;% al 46&nbsp;% por encima de un mes. Introducir validación temprana de estancia protege ingresos en Lisboa todo el año y en julio y agosto en el Algarve.</p>
+          </div>
+          <div class="conc-col">
+            <h3>Limitaciones metodológicas</h3>
+            <p>Las peticiones especiales reflejan intención previa de viajar (correlación y señal predictiva, no causalidad mecánica pura), y el conjunto de datos no indica cuántas habitaciones anuladas lograron revenderse después.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANEXO METODOLÓGICO -->
+      <section id="anexo" class="qmd-section">
+        <div class="section-kicker">Anexo metodológico. Trazabilidad de la exploración en R</div>
+        <h2>Evolución de la idea principal y comparación de hallazgos candidatos</h2>
+        <p class="narrative-p">
+          <strong>Evolución de la <em>Big Idea</em>:</strong> Tras el primer vistazo al cuaderno en R, la formulación inicial planteaba endurecer las condiciones al mercado portugués por concentrar el 58,1&nbsp;% de cancelaciones. Al cuestionar por qué se anulaba el 99,4&nbsp;% de las tarifas <code>Non Refund</code> y contrastarlo con la documentación del PMS (Antonio et al., 2019), se descartó esa lectura inicial y se reformuló la narrativa hacia las palancas reales sobre los 13,12&nbsp;M€ sin depósito.
+        </p>
+
+        <table class="qmd-table">
+          <thead>
+            <tr>
+              <th style="width:22%">Posible insight</th>
+              <th style="width:30%">Evidencia que lo sustenta</th>
+              <th style="width:24%">Limitaciones o alternativas</th>
+              <th style="width:24%">Decisión y justificación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Insight 1 (seleccionado):</strong> Espejismo del cliente local y palancas reales de los 13,12&nbsp;M€ sin depósito.</td>
+              <td>El 97,3&nbsp;% de las tarifas <code>Non Refund</code> (canceladas al 99,4&nbsp;%) figuran como <code>PRT</code>. En <code>No Deposit</code>, la cancelación crece con el <code>lead_time</code> (hasta el 46,4&nbsp;%), pero cae entre 14 y 18 puntos con al menos una petición especial.</td>
+              <td>Sesgo de imputación del PMS antes del registro; correlación frente a causalidad en peticiones; ausencia de dato de reventa final.</td>
+              <td><strong>Seleccionado como eje central:</strong> corrige una decisión comercial errónea y aporta alto valor accionable.</td>
+            </tr>
+            <tr>
+              <td><strong>Insight 2:</strong> Inversión estacional del ADR (Lisboa más cara al año, Algarve 4,1x en verano).</td>
+              <td>El ADR sigue una distribución gamma (AIC&nbsp;1 214 197). Prueba de Mann-Whitney (<em>p</em>&nbsp;&lt;&nbsp;0,001): mediana de 100&nbsp;€ en Lisboa frente a 76,8&nbsp;€ en Algarve, pero 189&nbsp;€ en agosto en el Algarve.</td>
+              <td>El ADR no normaliza por número de ocupantes ni régimen alimenticio (BB, HB, FB), más frecuente en familias en verano.</td>
+              <td><strong>Integrado en el Capítulo 3:</strong> previsible como historia aislada, pero esencial para ubicar cuándo duele la pérdida.</td>
+            </tr>
+            <tr>
+              <td><strong>Insight 3:</strong> Especialización funcional de estancias (trabajo o fin de semana frente a paquete semanal).</td>
+              <td>El 72,9&nbsp;% de las estancias urbanas son <code>work</code> o <code>weekend</code>; en el Algarve <code>1 week package</code> y <code>vacation</code> pesan casi 7 veces más.</td>
+              <td>Ruido en noches entre semana y fin de semana y un <strong>26,2&nbsp;%</strong> (30 752 reservas) sin clasificar (<code>unknown</code>).</td>
+              <td><strong>Descartado como eje narrativo:</strong> excesiva proporción sin clasificar; solo sirve como contexto introductorio.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer class="doc-footer">
+        <span>PEC 3. Analítica Visual, Data Storytelling y Presentación de Resultados (UOC)</span>
+        <span>Conjunto limpio: N = 117 395 reservas. Paleta accesible Okabe-Ito</span>
+      </footer>
+    </article>
+  </main>
+
+  <div id="tooltip" class="d3-tooltip" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORY_DATA = {
+  "kpis": {
+    "all": {
+      "bookings": 117395,
+      "canceled": 44009,
+      "cancel_rate": 37.49,
+      "rev_total_m": 42.71,
+      "rev_canceled_m": 16.72,
+      "rev_nonref_m": 3.6,
+      "rev_unprotected_m": 13.12,
+      "prt_cancel_rate": 58.1,
+      "int_cancel_rate": 23.8,
+      "prt_bookings": 47024,
+      "int_bookings": 69904,
+      "nodep_cancel_rate": 28.7,
+      "ota_prt_rate": 46.0,
+      "ota_int_rate": 34.5,
+      "ota_int_share": 79.2,
+      "adr_median": 95.0
+    },
+    "city": {
+      "bookings": 78089,
+      "canceled": 32972,
+      "cancel_rate": 42.22,
+      "rev_total_m": 25.26,
+      "rev_canceled_m": 10.88,
+      "rev_nonref_m": 3.16,
+      "rev_unprotected_m": 7.72,
+      "prt_cancel_rate": 66.7,
+      "int_cancel_rate": 27.0,
+      "prt_bookings": 29951,
+      "int_bookings": 48122,
+      "nodep_cancel_rate": 30.9,
+      "ota_prt_rate": 42.6,
+      "ota_int_rate": 36.7,
+      "ota_int_share": 86.2,
+      "adr_median": 100.0
+    },
+    "resort": {
+      "bookings": 39306,
+      "canceled": 11037,
+      "cancel_rate": 28.08,
+      "rev_total_m": 17.44,
+      "rev_canceled_m": 5.84,
+      "rev_nonref_m": 0.44,
+      "rev_unprotected_m": 5.4,
+      "prt_cancel_rate": 43.1,
+      "int_cancel_rate": 16.7,
+      "prt_bookings": 17073,
+      "int_bookings": 21782,
+      "nodep_cancel_rate": 25.0,
+      "ota_prt_rate": 48.9,
+      "ota_int_rate": 28.1,
+      "ota_int_share": 63.8,
+      "adr_median": 76.8
+    }
+  },
+  "marimekko": {
+    "all": {
+      "all_rates": [
+        {
+          "code": "PRT",
+          "name": "Portugal",
+          "bookings": 47024,
+          "canceled": 27330,
+          "cancel_rate": 58.1,
+          "adr_median": 85.6,
+          "rev_lost_unprot_k": 5090.0
+        },
+        {
+          "code": "BRA",
+          "name": "Brasil",
+          "bookings": 2210,
+          "canceled": 829,
+          "cancel_rate": 37.5,
+          "adr_median": 104.5,
+          "rev_lost_unprot_k": 386.0
+        },
+        {
+          "code": "ITA",
+          "name": "Italia",
+          "bookings": 3749,
+          "canceled": 1332,
+          "cancel_rate": 35.5,
+          "adr_median": 107.0,
+          "rev_lost_unprot_k": 550.0
+        },
+        {
+          "code": "CHN",
+          "name": "China",
+          "bookings": 2272,
+          "canceled": 716,
+          "cancel_rate": 31.5,
+          "adr_median": 105.3,
+          "rev_lost_unprot_k": 287.0
+        },
+        {
+          "code": "ESP",
+          "name": "España",
+          "bookings": 8488,
+          "canceled": 2176,
+          "cancel_rate": 25.6,
+          "adr_median": 105.0,
+          "rev_lost_unprot_k": 1022.0
+        },
+        {
+          "code": "CHE",
+          "name": "Suiza",
+          "bookings": 1721,
+          "canceled": 428,
+          "cancel_rate": 24.9,
+          "adr_median": 114.0,
+          "rev_lost_unprot_k": 245.0
+        },
+        {
+          "code": "IRL",
+          "name": "Irlanda",
+          "bookings": 3369,
+          "canceled": 832,
+          "cancel_rate": 24.7,
+          "adr_median": 91.9,
+          "rev_lost_unprot_k": 412.0
+        },
+        {
+          "code": "USA",
+          "name": "EE. UU.",
+          "bookings": 2085,
+          "canceled": 500,
+          "cancel_rate": 24.0,
+          "adr_median": 115.0,
+          "rev_lost_unprot_k": 218.0
+        },
+        {
+          "code": "SWE",
+          "name": "Suecia",
+          "bookings": 1016,
+          "canceled": 227,
+          "cancel_rate": 22.3,
+          "adr_median": 108.7,
+          "rev_lost_unprot_k": 111.0
+        },
+        {
+          "code": "GBR",
+          "name": "Reino Unido",
+          "bookings": 12051,
+          "canceled": 2451,
+          "cancel_rate": 20.3,
+          "adr_median": 89.1,
+          "rev_lost_unprot_k": 1132.0
+        },
+        {
+          "code": "BEL",
+          "name": "Bélgica",
+          "bookings": 2334,
+          "canceled": 472,
+          "cancel_rate": 20.2,
+          "adr_median": 107.1,
+          "rev_lost_unprot_k": 215.0
+        },
+        {
+          "code": "FRA",
+          "name": "Francia",
+          "bookings": 10359,
+          "canceled": 1932,
+          "cancel_rate": 18.7,
+          "adr_median": 101.2,
+          "rev_lost_unprot_k": 926.0
+        },
+        {
+          "code": "NLD",
+          "name": "Países Bajos",
+          "bookings": 2099,
+          "canceled": 387,
+          "cancel_rate": 18.4,
+          "adr_median": 103.0,
+          "rev_lost_unprot_k": 168.0
+        },
+        {
+          "code": "AUT",
+          "name": "Austria",
+          "bookings": 1256,
+          "canceled": 229,
+          "cancel_rate": 18.2,
+          "adr_median": 103.8,
+          "rev_lost_unprot_k": 105.0
+        },
+        {
+          "code": "DEU",
+          "name": "Alemania",
+          "bookings": 7246,
+          "canceled": 1218,
+          "cancel_rate": 16.8,
+          "adr_median": 100.6,
+          "rev_lost_unprot_k": 556.0
+        }
+      ],
+      "no_deposit": [
+        {
+          "code": "PRT",
+          "name": "Portugal",
+          "bookings": 32801,
+          "canceled": 13168,
+          "cancel_rate": 40.1,
+          "adr_median": 85.5,
+          "rev_lost_unprot_k": 5080.0
+        },
+        {
+          "code": "BRA",
+          "name": "Brasil",
+          "bookings": 2208,
+          "canceled": 828,
+          "cancel_rate": 37.5,
+          "adr_median": 104.5,
+          "rev_lost_unprot_k": 385.0
+        },
+        {
+          "code": "ITA",
+          "name": "Italia",
+          "bookings": 3748,
+          "canceled": 1332,
+          "cancel_rate": 35.5,
+          "adr_median": 107.0,
+          "rev_lost_unprot_k": 550.0
+        },
+        {
+          "code": "CHN",
+          "name": "China",
+          "bookings": 2257,
+          "canceled": 703,
+          "cancel_rate": 31.1,
+          "adr_median": 105.3,
+          "rev_lost_unprot_k": 287.0
+        },
+        {
+          "code": "CHE",
+          "name": "Suiza",
+          "bookings": 1720,
+          "canceled": 427,
+          "cancel_rate": 24.8,
+          "adr_median": 114.0,
+          "rev_lost_unprot_k": 245.0
+        },
+        {
+          "code": "IRL",
+          "name": "Irlanda",
+          "bookings": 3363,
+          "canceled": 829,
+          "cancel_rate": 24.7,
+          "adr_median": 91.9,
+          "rev_lost_unprot_k": 411.0
+        },
+        {
+          "code": "ESP",
+          "name": "España",
+          "bookings": 8351,
+          "canceled": 2041,
+          "cancel_rate": 24.4,
+          "adr_median": 105.5,
+          "rev_lost_unprot_k": 1020.0
+        },
+        {
+          "code": "USA",
+          "name": "EE. UU.",
+          "bookings": 2084,
+          "canceled": 499,
+          "cancel_rate": 23.9,
+          "adr_median": 115.0,
+          "rev_lost_unprot_k": 218.0
+        },
+        {
+          "code": "SWE",
+          "name": "Suecia",
+          "bookings": 1016,
+          "canceled": 227,
+          "cancel_rate": 22.3,
+          "adr_median": 108.7,
+          "rev_lost_unprot_k": 111.0
+        },
+        {
+          "code": "BEL",
+          "name": "Bélgica",
+          "bookings": 2313,
+          "canceled": 457,
+          "cancel_rate": 19.8,
+          "adr_median": 108.0,
+          "rev_lost_unprot_k": 215.0
+        },
+        {
+          "code": "GBR",
+          "name": "Reino Unido",
+          "bookings": 11839,
+          "canceled": 2319,
+          "cancel_rate": 19.6,
+          "adr_median": 90.0,
+          "rev_lost_unprot_k": 1132.0
+        },
+        {
+          "code": "FRA",
+          "name": "Francia",
+          "bookings": 10347,
+          "canceled": 1921,
+          "cancel_rate": 18.6,
+          "adr_median": 101.3,
+          "rev_lost_unprot_k": 925.0
+        },
+        {
+          "code": "NLD",
+          "name": "Países Bajos",
+          "bookings": 2092,
+          "canceled": 387,
+          "cancel_rate": 18.5,
+          "adr_median": 103.0,
+          "rev_lost_unprot_k": 168.0
+        },
+        {
+          "code": "AUT",
+          "name": "Austria",
+          "bookings": 1254,
+          "canceled": 229,
+          "cancel_rate": 18.3,
+          "adr_median": 103.8,
+          "rev_lost_unprot_k": 105.0
+        },
+        {
+          "code": "DEU",
+          "name": "Alemania",
+          "bookings": 7200,
+          "canceled": 1217,
+          "cancel_rate": 16.9,
+          "adr_median": 101.0,
+          "rev_lost_unprot_k": 556.0
+        }
+      ]
+    },
+    "city": {
+      "all_rates": [
+        {
+          "code": "PRT",
+          "name": "Portugal",
+          "bookings": 29951,
+          "canceled": 19971,
+          "cancel_rate": 66.7,
+          "adr_median": 90.0,
+          "rev_lost_unprot_k": 2001.0
+        },
+        {
+          "code": "CHN",
+          "name": "China",
+          "bookings": 1433,
+          "canceled": 611,
+          "cancel_rate": 42.6,
+          "adr_median": 108.0,
+          "rev_lost_unprot_k": 233.0
+        },
+        {
+          "code": "BRA",
+          "name": "Brasil",
+          "bookings": 1784,
+          "canceled": 728,
+          "cancel_rate": 40.8,
+          "adr_median": 106.1,
+          "rev_lost_unprot_k": 349.0
+        },
+        {
+          "code": "ITA",
+          "name": "Italia",
+          "bookings": 3293,
+          "canceled": 1252,
+          "cancel_rate": 38.0,
+          "adr_median": 109.0,
+          "rev_lost_unprot_k": 490.0
+        },
+        {
+          "code": "IRL",
+          "name": "Irlanda",
+          "bookings": 1208,
+          "canceled": 400,
+          "cancel_rate": 33.1,
+          "adr_median": 109.0,
+          "rev_lost_unprot_k": 152.0
+        },
+        {
+          "code": "GBR",
+          "name": "Reino Unido",
+          "bookings": 5293,
+          "canceled": 1560,
+          "cancel_rate": 29.5,
+          "adr_median": 111.3,
+          "rev_lost_unprot_k": 641.0
+        },
+        {
+          "code": "ESP",
+          "name": "España",
+          "bookings": 4580,
+          "canceled": 1326,
+          "cancel_rate": 29.0,
+          "adr_median": 107.1,
+          "rev_lost_unprot_k": 488.0
+        },
+        {
+          "code": "USA",
+          "name": "EE. UU.",
+          "bookings": 1608,
+          "canceled": 428,
+          "cancel_rate": 26.6,
+          "adr_median": 112.7,
+          "rev_lost_unprot_k": 180.0
+        },
+        {
+          "code": "CHE",
+          "name": "Suiza",
+          "bookings": 1291,
+          "canceled": 316,
+          "cancel_rate": 24.5,
+          "adr_median": 112.5,
+          "rev_lost_unprot_k": 139.0
+        },
+        {
+          "code": "BEL",
+          "name": "Bélgica",
+          "bookings": 1893,
+          "canceled": 414,
+          "cancel_rate": 21.9,
+          "adr_median": 112.5,
+          "rev_lost_unprot_k": 187.0
+        },
+        {
+          "code": "SWE",
+          "name": "Suecia",
+          "bookings": 712,
+          "canceled": 154,
+          "cancel_rate": 21.6,
+          "adr_median": 115.0,
+          "rev_lost_unprot_k": 73.0
+        },
+        {
+          "code": "NLD",
+          "name": "Países Bajos",
+          "bookings": 1587,
+          "canceled": 331,
+          "cancel_rate": 20.9,
+          "adr_median": 109.0,
+          "rev_lost_unprot_k": 132.0
+        },
+        {
+          "code": "FRA",
+          "name": "Francia",
+          "bookings": 8762,
+          "canceled": 1721,
+          "cancel_rate": 19.6,
+          "adr_median": 105.6,
+          "rev_lost_unprot_k": 771.0
+        },
+        {
+          "code": "AUT",
+          "name": "Austria",
+          "bookings": 1049,
+          "canceled": 195,
+          "cancel_rate": 18.6,
+          "adr_median": 108.0,
+          "rev_lost_unprot_k": 86.0
+        },
+        {
+          "code": "DEU",
+          "name": "Alemania",
+          "bookings": 6054,
+          "canceled": 1072,
+          "cancel_rate": 17.7,
+          "adr_median": 107.1,
+          "rev_lost_unprot_k": 455.0
+        }
+      ],
+      "no_deposit": [
+        {
+          "code": "CHN",
+          "name": "China",
+          "bookings": 1432,
+          "canceled": 611,
+          "cancel_rate": 42.7,
+          "adr_median": 108.0,
+          "rev_lost_unprot_k": 233.0
+        },
+        {
+          "code": "PRT",
+          "name": "Portugal",
+          "bookings": 17226,
+          "canceled": 7262,
+          "cancel_rate": 42.2,
+          "adr_median": 90.0,
+          "rev_lost_unprot_k": 1998.0
+        },
+        {
+          "code": "BRA",
+          "name": "Brasil",
+          "bookings": 1783,
+          "canceled": 727,
+          "cancel_rate": 40.8,
+          "adr_median": 106.1,
+          "rev_lost_unprot_k": 348.0
+        },
+        {
+          "code": "ITA",
+          "name": "Italia",
+          "bookings": 3293,
+          "canceled": 1252,
+          "cancel_rate": 38.0,
+          "adr_median": 109.0,
+          "rev_lost_unprot_k": 490.0
+        },
+        {
+          "code": "IRL",
+          "name": "Irlanda",
+          "bookings": 1206,
+          "canceled": 398,
+          "cancel_rate": 33.0,
+          "adr_median": 109.0,
+          "rev_lost_unprot_k": 152.0
+        },
+        {
+          "code": "GBR",
+          "name": "Reino Unido",
+          "bookings": 5292,
+          "canceled": 1560,
+          "cancel_rate": 29.5,
+          "adr_median": 111.3,
+          "rev_lost_unprot_k": 641.0
+        },
+        {
+          "code": "ESP",
+          "name": "España",
+          "bookings": 4501,
+          "canceled": 1249,
+          "cancel_rate": 27.7,
+          "adr_median": 108.0,
+          "rev_lost_unprot_k": 487.0
+        },
+        {
+          "code": "USA",
+          "name": "EE. UU.",
+          "bookings": 1607,
+          "canceled": 427,
+          "cancel_rate": 26.6,
+          "adr_median": 112.7,
+          "rev_lost_unprot_k": 180.0
+        },
+        {
+          "code": "CHE",
+          "name": "Suiza",
+          "bookings": 1290,
+          "canceled": 315,
+          "cancel_rate": 24.4,
+          "adr_median": 112.5,
+          "rev_lost_unprot_k": 139.0
+        },
+        {
+          "code": "BEL",
+          "name": "Bélgica",
+          "bookings": 1893,
+          "canceled": 414,
+          "cancel_rate": 21.9,
+          "adr_median": 112.5,
+          "rev_lost_unprot_k": 187.0
+        },
+        {
+          "code": "SWE",
+          "name": "Suecia",
+          "bookings": 712,
+          "canceled": 154,
+          "cancel_rate": 21.6,
+          "adr_median": 115.0,
+          "rev_lost_unprot_k": 73.0
+        },
+        {
+          "code": "NLD",
+          "name": "Países Bajos",
+          "bookings": 1587,
+          "canceled": 331,
+          "cancel_rate": 20.9,
+          "adr_median": 109.0,
+          "rev_lost_unprot_k": 132.0
+        },
+        {
+          "code": "FRA",
+          "name": "Francia",
+          "bookings": 8750,
+          "canceled": 1710,
+          "cancel_rate": 19.5,
+          "adr_median": 105.8,
+          "rev_lost_unprot_k": 771.0
+        },
+        {
+          "code": "AUT",
+          "name": "Austria",
+          "bookings": 1048,
+          "canceled": 195,
+          "cancel_rate": 18.6,
+          "adr_median": 108.1,
+          "rev_lost_unprot_k": 86.0
+        },
+        {
+          "code": "DEU",
+          "name": "Alemania",
+          "bookings": 6050,
+          "canceled": 1071,
+          "cancel_rate": 17.7,
+          "adr_median": 107.1,
+          "rev_lost_unprot_k": 455.0
+        }
+      ]
+    },
+    "resort": {
+      "all_rates": [
+        {
+          "code": "PRT",
+          "name": "Portugal",
+          "bookings": 17073,
+          "canceled": 7359,
+          "cancel_rate": 43.1,
+          "adr_median": 73.8,
+          "rev_lost_unprot_k": 3089.0
+        },
+        {
+          "code": "CHE",
+          "name": "Suiza",
+          "bookings": 430,
+          "canceled": 112,
+          "cancel_rate": 26.0,
+          "adr_median": 125.9,
+          "rev_lost_unprot_k": 106.0
+        },
+        {
+          "code": "SWE",
+          "name": "Suecia",
+          "bookings": 304,
+          "canceled": 73,
+          "cancel_rate": 24.0,
+          "adr_median": 85.0,
+          "rev_lost_unprot_k": 38.0
+        },
+        {
+          "code": "BRA",
+          "name": "Brasil",
+          "bookings": 426,
+          "canceled": 101,
+          "cancel_rate": 23.7,
+          "adr_median": 93.3,
+          "rev_lost_unprot_k": 37.0
+        },
+        {
+          "code": "ESP",
+          "name": "España",
+          "bookings": 3908,
+          "canceled": 850,
+          "cancel_rate": 21.8,
+          "adr_median": 97.0,
+          "rev_lost_unprot_k": 534.0
+        },
+        {
+          "code": "IRL",
+          "name": "Irlanda",
+          "bookings": 2161,
+          "canceled": 432,
+          "cancel_rate": 20.0,
+          "adr_median": 76.0,
+          "rev_lost_unprot_k": 260.0
+        },
+        {
+          "code": "ITA",
+          "name": "Italia",
+          "bookings": 456,
+          "canceled": 80,
+          "cancel_rate": 17.5,
+          "adr_median": 85.0,
+          "rev_lost_unprot_k": 61.0
+        },
+        {
+          "code": "AUT",
+          "name": "Austria",
+          "bookings": 207,
+          "canceled": 34,
+          "cancel_rate": 16.4,
+          "adr_median": 75.6,
+          "rev_lost_unprot_k": 19.0
+        },
+        {
+          "code": "USA",
+          "name": "EE. UU.",
+          "bookings": 477,
+          "canceled": 72,
+          "cancel_rate": 15.1,
+          "adr_median": 124.0,
+          "rev_lost_unprot_k": 38.0
+        },
+        {
+          "code": "GBR",
+          "name": "Reino Unido",
+          "bookings": 6758,
+          "canceled": 891,
+          "cancel_rate": 13.2,
+          "adr_median": 68.0,
+          "rev_lost_unprot_k": 492.0
+        },
+        {
+          "code": "FRA",
+          "name": "Francia",
+          "bookings": 1597,
+          "canceled": 211,
+          "cancel_rate": 13.2,
+          "adr_median": 78.3,
+          "rev_lost_unprot_k": 154.0
+        },
+        {
+          "code": "BEL",
+          "name": "Bélgica",
+          "bookings": 441,
+          "canceled": 58,
+          "cancel_rate": 13.2,
+          "adr_median": 82.0,
+          "rev_lost_unprot_k": 27.0
+        },
+        {
+          "code": "CHN",
+          "name": "China",
+          "bookings": 839,
+          "canceled": 105,
+          "cancel_rate": 12.5,
+          "adr_median": 91.0,
+          "rev_lost_unprot_k": 53.0
+        },
+        {
+          "code": "DEU",
+          "name": "Alemania",
+          "bookings": 1192,
+          "canceled": 146,
+          "cancel_rate": 12.2,
+          "adr_median": 78.0,
+          "rev_lost_unprot_k": 101.0
+        },
+        {
+          "code": "NLD",
+          "name": "Países Bajos",
+          "bookings": 512,
+          "canceled": 56,
+          "cancel_rate": 10.9,
+          "adr_median": 66.2,
+          "rev_lost_unprot_k": 37.0
+        }
+      ],
+      "no_deposit": [
+        {
+          "code": "PRT",
+          "name": "Portugal",
+          "bookings": 15575,
+          "canceled": 5906,
+          "cancel_rate": 37.9,
+          "adr_median": 75.0,
+          "rev_lost_unprot_k": 3082.0
+        },
+        {
+          "code": "CHE",
+          "name": "Suiza",
+          "bookings": 430,
+          "canceled": 112,
+          "cancel_rate": 26.0,
+          "adr_median": 125.9,
+          "rev_lost_unprot_k": 106.0
+        },
+        {
+          "code": "SWE",
+          "name": "Suecia",
+          "bookings": 304,
+          "canceled": 73,
+          "cancel_rate": 24.0,
+          "adr_median": 85.0,
+          "rev_lost_unprot_k": 38.0
+        },
+        {
+          "code": "BRA",
+          "name": "Brasil",
+          "bookings": 425,
+          "canceled": 101,
+          "cancel_rate": 23.8,
+          "adr_median": 93.7,
+          "rev_lost_unprot_k": 37.0
+        },
+        {
+          "code": "ESP",
+          "name": "España",
+          "bookings": 3850,
+          "canceled": 792,
+          "cancel_rate": 20.6,
+          "adr_median": 98.4,
+          "rev_lost_unprot_k": 533.0
+        },
+        {
+          "code": "IRL",
+          "name": "Irlanda",
+          "bookings": 2157,
+          "canceled": 431,
+          "cancel_rate": 20.0,
+          "adr_median": 76.0,
+          "rev_lost_unprot_k": 259.0
+        },
+        {
+          "code": "ITA",
+          "name": "Italia",
+          "bookings": 455,
+          "canceled": 80,
+          "cancel_rate": 17.6,
+          "adr_median": 85.0,
+          "rev_lost_unprot_k": 61.0
+        },
+        {
+          "code": "AUT",
+          "name": "Austria",
+          "bookings": 206,
+          "canceled": 34,
+          "cancel_rate": 16.5,
+          "adr_median": 76.2,
+          "rev_lost_unprot_k": 19.0
+        },
+        {
+          "code": "USA",
+          "name": "EE. UU.",
+          "bookings": 477,
+          "canceled": 72,
+          "cancel_rate": 15.1,
+          "adr_median": 124.0,
+          "rev_lost_unprot_k": 38.0
+        },
+        {
+          "code": "FRA",
+          "name": "Francia",
+          "bookings": 1597,
+          "canceled": 211,
+          "cancel_rate": 13.2,
+          "adr_median": 78.3,
+          "rev_lost_unprot_k": 154.0
+        },
+        {
+          "code": "DEU",
+          "name": "Alemania",
+          "bookings": 1150,
+          "canceled": 146,
+          "cancel_rate": 12.7,
+          "adr_median": 78.0,
+          "rev_lost_unprot_k": 101.0
+        },
+        {
+          "code": "GBR",
+          "name": "Reino Unido",
+          "bookings": 6547,
+          "canceled": 759,
+          "cancel_rate": 11.6,
+          "adr_median": 68.2,
+          "rev_lost_unprot_k": 492.0
+        },
+        {
+          "code": "CHN",
+          "name": "China",
+          "bookings": 825,
+          "canceled": 92,
+          "cancel_rate": 11.2,
+          "adr_median": 92.1,
+          "rev_lost_unprot_k": 53.0
+        },
+        {
+          "code": "NLD",
+          "name": "Países Bajos",
+          "bookings": 505,
+          "canceled": 56,
+          "cancel_rate": 11.1,
+          "adr_median": 66.5,
+          "rev_lost_unprot_k": 37.0
+        },
+        {
+          "code": "BEL",
+          "name": "Bélgica",
+          "bookings": 420,
+          "canceled": 43,
+          "cancel_rate": 10.2,
+          "adr_median": 80.8,
+          "rev_lost_unprot_k": 27.0
+        }
+      ]
+    }
+  },
+  "sankey": {
+    "all": {
+      "nodes": [
+        {
+          "id": "Origen: Portugal (PRT)",
+          "col": 0,
+          "kind": "prt"
+        },
+        {
+          "id": "Origen: Internacional",
+          "col": 0,
+          "kind": "int"
+        },
+        {
+          "id": "Grupos y Ag. Tradicional",
+          "col": 1,
+          "kind": "grp"
+        },
+        {
+          "id": "Agencias Online (OTA)",
+          "col": 1,
+          "kind": "ota"
+        },
+        {
+          "id": "Directo y Corporativo",
+          "col": 1,
+          "kind": "dir"
+        },
+        {
+          "id": "Tarifa Non Refund",
+          "col": 2,
+          "kind": "nonref"
+        },
+        {
+          "id": "Sin Depósito (No Deposit)",
+          "col": 2,
+          "kind": "nodep"
+        },
+        {
+          "id": "Cancelada",
+          "col": 3,
+          "kind": "can"
+        },
+        {
+          "id": "Check-in Efectivo",
+          "col": 3,
+          "kind": "ok"
+        }
+      ],
+      "links": [
+        {
+          "source": "Origen: Internacional",
+          "target": "Agencias Online (OTA)",
+          "value": 44310
+        },
+        {
+          "source": "Origen: Internacional",
+          "target": "Directo y Corporativo",
+          "value": 7684
+        },
+        {
+          "source": "Origen: Internacional",
+          "target": "Grupos y Ag. Tradicional",
+          "value": 17910
+        },
+        {
+          "source": "Origen: Portugal (PRT)",
+          "target": "Agencias Online (OTA)",
+          "value": 11705
+        },
+        {
+          "source": "Origen: Portugal (PRT)",
+          "target": "Directo y Corporativo",
+          "value": 9850
+        },
+        {
+          "source": "Origen: Portugal (PRT)",
+          "target": "Grupos y Ag. Tradicional",
+          "value": 25469
+        },
+        {
+          "source": "Agencias Online (OTA)",
+          "target": "Sin Depósito (No Deposit)",
+          "value": 55959
+        },
+        {
+          "source": "Agencias Online (OTA)",
+          "target": "Tarifa Non Refund",
+          "value": 56
+        },
+        {
+          "source": "Directo y Corporativo",
+          "target": "Sin Depósito (No Deposit)",
+          "value": 17181
+        },
+        {
+          "source": "Directo y Corporativo",
+          "target": "Tarifa Non Refund",
+          "value": 353
+        },
+        {
+          "source": "Grupos y Ag. Tradicional",
+          "target": "Sin Depósito (No Deposit)",
+          "value": 29216
+        },
+        {
+          "source": "Grupos y Ag. Tradicional",
+          "target": "Tarifa Non Refund",
+          "value": 14163
+        },
+        {
+          "source": "Sin Depósito (No Deposit)",
+          "target": "Cancelada",
+          "value": 29473
+        },
+        {
+          "source": "Sin Depósito (No Deposit)",
+          "target": "Check-in Efectivo",
+          "value": 72883
+        },
+        {
+          "source": "Tarifa Non Refund",
+          "target": "Cancelada",
+          "value": 14479
+        },
+        {
+          "source": "Tarifa Non Refund",
+          "target": "Check-in Efectivo",
+          "value": 93
+        }
+      ],
+      "total": 116928
+    },
+    "city": {
+      "nodes": [
+        {
+          "id": "Origen: Portugal (PRT)",
+          "col": 0,
+          "kind": "prt"
+        },
+        {
+          "id": "Origen: Internacional",
+          "col": 0,
+          "kind": "int"
+        },
+        {
+          "id": "Grupos y Ag. Tradicional",
+          "col": 1,
+          "kind": "grp"
+        },
+        {
+          "id": "Agencias Online (OTA)",
+          "col": 1,
+          "kind": "ota"
+        },
+        {
+          "id": "Directo y Corporativo",
+          "col": 1,
+          "kind": "dir"
+        },
+        {
+          "id": "Tarifa Non Refund",
+          "col": 2,
+          "kind": "nonref"
+        },
+        {
+          "id": "Sin Depósito (No Deposit)",
+          "col": 2,
+          "kind": "nodep"
+        },
+        {
+          "id": "Cancelada",
+          "col": 3,
+          "kind": "can"
+        },
+        {
+          "id": "Check-in Efectivo",
+          "col": 3,
+          "kind": "ok"
+        }
+      ],
+      "links": [
+        {
+          "source": "Origen: Internacional",
+          "target": "Agencias Online (OTA)",
+          "value": 33194
+        },
+        {
+          "source": "Origen: Internacional",
+          "target": "Directo y Corporativo",
+          "value": 4848
+        },
+        {
+          "source": "Origen: Internacional",
+          "target": "Grupos y Ag. Tradicional",
+          "value": 10080
+        },
+        {
+          "source": "Origen: Portugal (PRT)",
+          "target": "Agencias Online (OTA)",
+          "value": 5359
+        },
+        {
+          "source": "Origen: Portugal (PRT)",
+          "target": "Directo y Corporativo",
+          "value": 4349
+        },
+        {
+          "source": "Origen: Portugal (PRT)",
+          "target": "Grupos y Ag. Tradicional",
+          "value": 20243
+        },
+        {
+          "source": "Agencias Online (OTA)",
+          "target": "Sin Depósito (No Deposit)",
+          "value": 38527
+        },
+        {
+          "source": "Agencias Online (OTA)",
+          "target": "Tarifa Non Refund",
+          "value": 26
+        },
+        {
+          "source": "Directo y Corporativo",
+          "target": "Sin Depósito (No Deposit)",
+          "value": 8870
+        },
+        {
+          "source": "Directo y Corporativo",
+          "target": "Tarifa Non Refund",
+          "value": 327
+        },
+        {
+          "source": "Grupos y Ag. Tradicional",
+          "target": "Sin Depósito (No Deposit)",
+          "value": 17823
+        },
+        {
+          "source": "Grupos y Ag. Tradicional",
+          "target": "Tarifa Non Refund",
+          "value": 12500
+        },
+        {
+          "source": "Sin Depósito (No Deposit)",
+          "target": "Cancelada",
+          "value": 20129
+        },
+        {
+          "source": "Sin Depósito (No Deposit)",
+          "target": "Check-in Efectivo",
+          "value": 45091
+        },
+        {
+          "source": "Tarifa Non Refund",
+          "target": "Cancelada",
+          "value": 12829
+        },
+        {
+          "source": "Tarifa Non Refund",
+          "target": "Check-in Efectivo",
+          "value": 24
+        }
+      ],
+      "total": 78073
+    },
+    "resort": {
+      "nodes": [
+        {
+          "id": "Origen: Portugal (PRT)",
+          "col": 0,
+          "kind": "prt"
+        },
+        {
+          "id": "Origen: Internacional",
+          "col": 0,
+          "kind": "int"
+        },
+        {
+          "id": "Grupos y Ag. Tradicional",
+          "col": 1,
+          "kind": "grp"
+        },
+        {
+          "id": "Agencias Online (OTA)",
+          "col": 1,
+          "kind": "ota"
+        },
+        {
+          "id": "Directo y Corporativo",
+          "col": 1,
+          "kind": "dir"
+        },
+        {
+          "id": "Tarifa Non Refund",
+          "col": 2,
+          "kind": "nonref"
+        },
+        {
+          "id": "Sin Depósito (No Deposit)",
+          "col": 2,
+          "kind": "nodep"
+        },
+        {
+          "id": "Cancelada",
+          "col": 3,
+          "kind": "can"
+        },
+        {
+          "id": "Check-in Efectivo",
+          "col": 3,
+          "kind": "ok"
+        }
+      ],
+      "links": [
+        {
+          "source": "Origen: Internacional",
+          "target": "Agencias Online (OTA)",
+          "value": 11116
+        },
+        {
+          "source": "Origen: Internacional",
+          "target": "Directo y Corporativo",
+          "value": 2836
+        },
+        {
+          "source": "Origen: Internacional",
+          "target": "Grupos y Ag. Tradicional",
+          "value": 7830
+        },
+        {
+          "source": "Origen: Portugal (PRT)",
+          "target": "Agencias Online (OTA)",
+          "value": 6346
+        },
+        {
+          "source": "Origen: Portugal (PRT)",
+          "target": "Directo y Corporativo",
+          "value": 5501
+        },
+        {
+          "source": "Origen: Portugal (PRT)",
+          "target": "Grupos y Ag. Tradicional",
+          "value": 5226
+        },
+        {
+          "source": "Agencias Online (OTA)",
+          "target": "Sin Depósito (No Deposit)",
+          "value": 17432
+        },
+        {
+          "source": "Agencias Online (OTA)",
+          "target": "Tarifa Non Refund",
+          "value": 30
+        },
+        {
+          "source": "Directo y Corporativo",
+          "target": "Sin Depósito (No Deposit)",
+          "value": 8311
+        },
+        {
+          "source": "Directo y Corporativo",
+          "target": "Tarifa Non Refund",
+          "value": 26
+        },
+        {
+          "source": "Grupos y Ag. Tradicional",
+          "target": "Sin Depósito (No Deposit)",
+          "value": 11393
+        },
+        {
+          "source": "Grupos y Ag. Tradicional",
+          "target": "Tarifa Non Refund",
+          "value": 1663
+        },
+        {
+          "source": "Sin Depósito (No Deposit)",
+          "target": "Cancelada",
+          "value": 9344
+        },
+        {
+          "source": "Sin Depósito (No Deposit)",
+          "target": "Check-in Efectivo",
+          "value": 27792
+        },
+        {
+          "source": "Tarifa Non Refund",
+          "target": "Cancelada",
+          "value": 1650
+        },
+        {
+          "source": "Tarifa Non Refund",
+          "target": "Check-in Efectivo",
+          "value": 69
+        }
+      ],
+      "total": 38855
+    }
+  },
+  "dumbbell": {
+    "all": {
+      "all_rates": [
+        {
+          "segment": "Groups",
+          "label": "Grupos (Groups)",
+          "prt_rate": 84.8,
+          "int_rate": 7.3,
+          "gap": 77.5,
+          "prt_n": 13740,
+          "int_n": 5813,
+          "total_n": 19553
+        },
+        {
+          "segment": "Offline TA/TO",
+          "label": "Agencia Tradicional (Offline TA)",
+          "prt_rate": 68.9,
+          "int_rate": 1.3,
+          "gap": 67.6,
+          "prt_n": 11729,
+          "int_n": 12097,
+          "total_n": 23826
+        },
+        {
+          "segment": "Online TA",
+          "label": "Agencia Online (Online TA)",
+          "prt_rate": 46.3,
+          "int_rate": 34.5,
+          "gap": 11.8,
+          "prt_n": 11705,
+          "int_n": 44310,
+          "total_n": 56015
+        },
+        {
+          "segment": "Corporate",
+          "label": "Corporativo (Corporate)",
+          "prt_rate": 23.6,
+          "int_rate": 1.8,
+          "gap": 21.8,
+          "prt_n": 4043,
+          "int_n": 989,
+          "total_n": 5032
+        },
+        {
+          "segment": "Direct",
+          "label": "Canal Directo (Direct)",
+          "prt_rate": 20.8,
+          "int_rate": 10.9,
+          "gap": 9.9,
+          "prt_n": 5656,
+          "int_n": 6550,
+          "total_n": 12206
+        }
+      ],
+      "no_deposit": [
+        {
+          "segment": "Groups",
+          "label": "Grupos (Groups)",
+          "prt_rate": 58.1,
+          "int_rate": 1.8,
+          "gap": 56.3,
+          "prt_n": 4908,
+          "int_n": 5343,
+          "total_n": 10251
+        },
+        {
+          "segment": "Offline TA/TO",
+          "label": "Agencia Tradicional (Offline TA)",
+          "prt_rate": 46.0,
+          "int_rate": 1.2,
+          "gap": 44.8,
+          "prt_n": 6749,
+          "int_n": 12082,
+          "total_n": 18831
+        },
+        {
+          "segment": "Online TA",
+          "label": "Agencia Online (Online TA)",
+          "prt_rate": 46.0,
+          "int_rate": 34.5,
+          "gap": 11.5,
+          "prt_n": 11647,
+          "int_n": 44294,
+          "total_n": 55941
+        },
+        {
+          "segment": "Corporate",
+          "label": "Corporativo (Corporate)",
+          "prt_rate": 17.3,
+          "int_rate": 1.8,
+          "gap": 15.5,
+          "prt_n": 3709,
+          "int_n": 985,
+          "total_n": 4694
+        },
+        {
+          "segment": "Direct",
+          "label": "Canal Directo (Direct)",
+          "prt_rate": 20.6,
+          "int_rate": 10.9,
+          "gap": 9.7,
+          "prt_n": 5637,
+          "int_n": 6544,
+          "total_n": 12181
+        }
+      ]
+    },
+    "city": {
+      "all_rates": [
+        {
+          "segment": "Groups",
+          "label": "Grupos (Groups)",
+          "prt_rate": 86.9,
+          "int_rate": 4.3,
+          "gap": 82.6,
+          "prt_n": 10911,
+          "int_n": 2918,
+          "total_n": 13829
+        },
+        {
+          "segment": "Offline TA/TO",
+          "label": "Agencia Tradicional (Offline TA)",
+          "prt_rate": 74.8,
+          "int_rate": 2.1,
+          "gap": 72.7,
+          "prt_n": 9332,
+          "int_n": 7162,
+          "total_n": 16494
+        },
+        {
+          "segment": "Online TA",
+          "label": "Agencia Online (Online TA)",
+          "prt_rate": 42.9,
+          "int_rate": 36.7,
+          "gap": 6.2,
+          "prt_n": 5359,
+          "int_n": 33194,
+          "total_n": 38553
+        },
+        {
+          "segment": "Corporate",
+          "label": "Corporativo (Corporate)",
+          "prt_rate": 27.6,
+          "int_rate": 2.5,
+          "gap": 25.1,
+          "prt_n": 2245,
+          "int_n": 708,
+          "total_n": 2953
+        },
+        {
+          "segment": "Direct",
+          "label": "Canal Directo (Direct)",
+          "prt_rate": 27.5,
+          "int_rate": 12.6,
+          "gap": 14.9,
+          "prt_n": 1976,
+          "int_n": 4001,
+          "total_n": 5977
+        }
+      ],
+      "no_deposit": [
+        {
+          "segment": "Groups",
+          "label": "Grupos (Groups)",
+          "prt_rate": 57.6,
+          "int_rate": 0.5,
+          "gap": 57.1,
+          "prt_n": 3368,
+          "int_n": 2800,
+          "total_n": 6168
+        },
+        {
+          "segment": "Offline TA/TO",
+          "label": "Agencia Tradicional (Offline TA)",
+          "prt_rate": 47.8,
+          "int_rate": 1.9,
+          "gap": 45.9,
+          "prt_n": 4503,
+          "int_n": 7149,
+          "total_n": 11652
+        },
+        {
+          "segment": "Online TA",
+          "label": "Agencia Online (Online TA)",
+          "prt_rate": 42.6,
+          "int_rate": 36.7,
+          "gap": 5.9,
+          "prt_n": 5332,
+          "int_n": 33183,
+          "total_n": 38515
+        },
+        {
+          "segment": "Corporate",
+          "label": "Corporativo (Corporate)",
+          "prt_rate": 16.8,
+          "int_rate": 2.6,
+          "gap": 14.2,
+          "prt_n": 1935,
+          "int_n": 705,
+          "total_n": 2640
+        },
+        {
+          "segment": "Direct",
+          "label": "Canal Directo (Direct)",
+          "prt_rate": 26.9,
+          "int_rate": 12.6,
+          "gap": 14.3,
+          "prt_n": 1960,
+          "int_n": 3998,
+          "total_n": 5958
+        }
+      ]
+    },
+    "resort": {
+      "all_rates": [
+        {
+          "segment": "Groups",
+          "label": "Grupos (Groups)",
+          "prt_rate": 76.6,
+          "int_rate": 10.3,
+          "gap": 66.3,
+          "prt_n": 2829,
+          "int_n": 2895,
+          "total_n": 5724
+        },
+        {
+          "segment": "Offline TA/TO",
+          "label": "Agencia Tradicional (Offline TA)",
+          "prt_rate": 45.8,
+          "int_rate": 0.2,
+          "gap": 45.6,
+          "prt_n": 2397,
+          "int_n": 4935,
+          "total_n": 7332
+        },
+        {
+          "segment": "Online TA",
+          "label": "Agencia Online (Online TA)",
+          "prt_rate": 49.2,
+          "int_rate": 28.1,
+          "gap": 21.1,
+          "prt_n": 6346,
+          "int_n": 11116,
+          "total_n": 17462
+        },
+        {
+          "segment": "Corporate",
+          "label": "Corporativo (Corporate)",
+          "prt_rate": 18.7,
+          "int_rate": 0.0,
+          "gap": 18.7,
+          "prt_n": 1798,
+          "int_n": 281,
+          "total_n": 2079
+        },
+        {
+          "segment": "Direct",
+          "label": "Canal Directo (Direct)",
+          "prt_rate": 17.3,
+          "int_rate": 8.2,
+          "gap": 9.1,
+          "prt_n": 3680,
+          "int_n": 2549,
+          "total_n": 6229
+        }
+      ],
+      "no_deposit": [
+        {
+          "segment": "Groups",
+          "label": "Grupos (Groups)",
+          "prt_rate": 59.4,
+          "int_rate": 3.3,
+          "gap": 56.1,
+          "prt_n": 1540,
+          "int_n": 2543,
+          "total_n": 4083
+        },
+        {
+          "segment": "Offline TA/TO",
+          "label": "Agencia Tradicional (Offline TA)",
+          "prt_rate": 42.3,
+          "int_rate": 0.1,
+          "gap": 42.2,
+          "prt_n": 2246,
+          "int_n": 4933,
+          "total_n": 7179
+        },
+        {
+          "segment": "Online TA",
+          "label": "Agencia Online (Online TA)",
+          "prt_rate": 48.9,
+          "int_rate": 28.1,
+          "gap": 20.8,
+          "prt_n": 6315,
+          "int_n": 11111,
+          "total_n": 17426
+        },
+        {
+          "segment": "Corporate",
+          "label": "Corporativo (Corporate)",
+          "prt_rate": 17.9,
+          "int_rate": 0.0,
+          "gap": 17.9,
+          "prt_n": 1774,
+          "int_n": 280,
+          "total_n": 2054
+        },
+        {
+          "segment": "Direct",
+          "label": "Canal Directo (Direct)",
+          "prt_rate": 17.2,
+          "int_rate": 8.2,
+          "gap": 9.0,
+          "prt_n": 3677,
+          "int_n": 2546,
+          "total_n": 6223
+        }
+      ]
+    }
+  },
+  "seasonality": [
+    {
+      "month_num": 1,
+      "month": "Ene",
+      "city_adr": 80.0,
+      "resort_adr": 48.0,
+      "all_adr": 71.2,
+      "city_lost_m": 0.345,
+      "resort_lost_m": 0.067,
+      "all_lost_m": 0.412,
+      "city_ok_m": 0.527,
+      "resort_ok_m": 0.249,
+      "all_ok_m": 0.776,
+      "city_cancel_pct": 40.2,
+      "resort_cancel_pct": 15.0
+    },
+    {
+      "month_num": 2,
+      "month": "Feb",
+      "city_adr": 80.0,
+      "resort_adr": 52.0,
+      "all_adr": 75.0,
+      "city_lost_m": 0.408,
+      "resort_lost_m": 0.118,
+      "all_lost_m": 0.526,
+      "city_ok_m": 0.768,
+      "resort_ok_m": 0.379,
+      "all_ok_m": 1.147,
+      "city_cancel_pct": 38.7,
+      "resort_cancel_pct": 25.9
+    },
+    {
+      "month_num": 3,
+      "month": "Mar",
+      "city_adr": 88.2,
+      "resort_adr": 56.0,
+      "all_adr": 80.0,
+      "city_lost_m": 0.527,
+      "resort_lost_m": 0.199,
+      "all_lost_m": 0.725,
+      "city_ok_m": 1.096,
+      "resort_ok_m": 0.556,
+      "all_ok_m": 1.652,
+      "city_cancel_pct": 37.4,
+      "resort_cancel_pct": 23.1
+    },
+    {
+      "month_num": 4,
+      "month": "Abr",
+      "city_adr": 105.0,
+      "resort_adr": 76.0,
+      "all_adr": 97.8,
+      "city_lost_m": 0.832,
+      "resort_lost_m": 0.311,
+      "all_lost_m": 1.143,
+      "city_ok_m": 1.369,
+      "resort_ok_m": 0.73,
+      "all_ok_m": 2.099,
+      "city_cancel_pct": 46.6,
+      "resort_cancel_pct": 29.7
+    },
+    {
+      "month_num": 5,
+      "month": "May",
+      "city_adr": 120.0,
+      "resort_adr": 74.3,
+      "all_adr": 108.0,
+      "city_lost_m": 0.867,
+      "resort_lost_m": 0.357,
+      "all_lost_m": 1.224,
+      "city_ok_m": 1.569,
+      "resort_ok_m": 0.826,
+      "all_ok_m": 2.394,
+      "city_cancel_pct": 44.9,
+      "resort_cancel_pct": 29.1
+    },
+    {
+      "month_num": 6,
+      "month": "Jun",
+      "city_adr": 118.5,
+      "resort_adr": 106.0,
+      "all_adr": 115.0,
+      "city_lost_m": 0.732,
+      "resort_lost_m": 0.572,
+      "all_lost_m": 1.304,
+      "city_ok_m": 1.467,
+      "resort_ok_m": 1.115,
+      "all_ok_m": 2.583,
+      "city_cancel_pct": 45.1,
+      "resort_cancel_pct": 33.4
+    },
+    {
+      "month_num": 7,
+      "month": "Jul",
+      "city_adr": 107.1,
+      "resort_adr": 153.0,
+      "all_adr": 119.3,
+      "city_lost_m": 1.015,
+      "resort_lost_m": 1.319,
+      "all_lost_m": 2.334,
+      "city_ok_m": 1.685,
+      "resort_ok_m": 2.414,
+      "all_ok_m": 4.1,
+      "city_cancel_pct": 41.3,
+      "resort_cancel_pct": 31.7
+    },
+    {
+      "month_num": 8,
+      "month": "Ago",
+      "city_adr": 109.8,
+      "resort_adr": 189.0,
+      "all_adr": 130.5,
+      "city_lost_m": 1.188,
+      "resort_lost_m": 1.704,
+      "all_lost_m": 2.892,
+      "city_ok_m": 1.976,
+      "resort_ok_m": 2.939,
+      "all_ok_m": 4.915,
+      "city_cancel_pct": 40.6,
+      "resort_cancel_pct": 33.7
+    },
+    {
+      "month_num": 9,
+      "month": "Sep",
+      "city_adr": 108.0,
+      "resort_adr": 86.7,
+      "all_adr": 101.5,
+      "city_lost_m": 0.523,
+      "resort_lost_m": 0.326,
+      "all_lost_m": 0.848,
+      "city_ok_m": 1.359,
+      "resort_ok_m": 0.985,
+      "all_ok_m": 2.344,
+      "city_cancel_pct": 42.6,
+      "resort_cancel_pct": 32.3
+    },
+    {
+      "month_num": 10,
+      "month": "Oct",
+      "city_adr": 100.0,
+      "resort_adr": 58.0,
+      "all_adr": 87.0,
+      "city_lost_m": 0.549,
+      "resort_lost_m": 0.206,
+      "all_lost_m": 0.754,
+      "city_ok_m": 1.241,
+      "resort_ok_m": 0.616,
+      "all_ok_m": 1.857,
+      "city_cancel_pct": 43.5,
+      "resort_cancel_pct": 27.7
+    },
+    {
+      "month_num": 11,
+      "month": "Nov",
+      "city_adr": 85.8,
+      "resort_adr": 46.0,
+      "all_adr": 74.0,
+      "city_lost_m": 0.307,
+      "resort_lost_m": 0.079,
+      "all_lost_m": 0.387,
+      "city_ok_m": 0.686,
+      "resort_ok_m": 0.348,
+      "all_ok_m": 1.034,
+      "city_cancel_pct": 38.8,
+      "resort_cancel_pct": 19.2
+    },
+    {
+      "month_num": 12,
+      "month": "Dic",
+      "city_adr": 86.0,
+      "resort_adr": 59.3,
+      "all_adr": 75.0,
+      "city_lost_m": 0.426,
+      "resort_lost_m": 0.144,
+      "all_lost_m": 0.571,
+      "city_ok_m": 0.641,
+      "resort_ok_m": 0.446,
+      "all_ok_m": 1.087,
+      "city_cancel_pct": 43.2,
+      "resort_cancel_pct": 24.5
+    }
+  ],
+  "levers": {
+    "all": [
+      {
+        "bin": "0 a 7 días",
+        "rate_0": 11.3,
+        "n_0": 10994,
+        "lost_0_m": 0.3,
+        "rate_1": 6.1,
+        "n_1": 7480,
+        "lost_1_m": 0.13
+      },
+      {
+        "bin": "8 a 30 días",
+        "rate_0": 32.7,
+        "n_0": 8995,
+        "lost_0_m": 1.18,
+        "rate_1": 20.0,
+        "n_1": 9130,
+        "lost_1_m": 0.75
+      },
+      {
+        "bin": "31 a 90 días",
+        "rate_0": 40.0,
+        "n_0": 13804,
+        "lost_0_m": 2.24,
+        "rate_1": 24.4,
+        "n_1": 13075,
+        "lost_1_m": 1.47
+      },
+      {
+        "bin": "91 a 180 días",
+        "rate_0": 43.6,
+        "n_0": 11336,
+        "lost_0_m": 2.42,
+        "rate_1": 26.0,
+        "n_1": 10789,
+        "lost_1_m": 1.49
+      },
+      {
+        "bin": "181 a 365 días",
+        "rate_0": 46.4,
+        "n_0": 8685,
+        "lost_0_m": 1.71,
+        "rate_1": 32.0,
+        "n_1": 7098,
+        "lost_1_m": 1.34
+      },
+      {
+        "bin": "Más de 365 días",
+        "rate_0": 39.4,
+        "n_0": 602,
+        "lost_0_m": 0.06,
+        "rate_1": 3.6,
+        "n_1": 659,
+        "lost_1_m": 0.01
+      }
+    ],
+    "city": [
+      {
+        "bin": "0 a 7 días",
+        "rate_0": 15.1,
+        "n_0": 5764,
+        "lost_0_m": 0.24,
+        "rate_1": 7.2,
+        "n_1": 4166,
+        "lost_1_m": 0.1
+      },
+      {
+        "bin": "8 a 30 días",
+        "rate_0": 35.9,
+        "n_0": 5910,
+        "lost_0_m": 0.86,
+        "rate_1": 21.4,
+        "n_1": 6016,
+        "lost_1_m": 0.5
+      },
+      {
+        "bin": "31 a 90 días",
+        "rate_0": 41.6,
+        "n_0": 9538,
+        "lost_0_m": 1.43,
+        "rate_1": 23.8,
+        "n_1": 8909,
+        "lost_1_m": 0.9
+      },
+      {
+        "bin": "91 a 180 días",
+        "rate_0": 45.9,
+        "n_0": 7741,
+        "lost_0_m": 1.44,
+        "rate_1": 24.9,
+        "n_1": 6961,
+        "lost_1_m": 0.75
+      },
+      {
+        "bin": "181 a 365 días",
+        "rate_0": 54.0,
+        "n_0": 5085,
+        "lost_0_m": 0.88,
+        "rate_1": 29.8,
+        "n_1": 4168,
+        "lost_1_m": 0.57
+      },
+      {
+        "bin": "Más de 365 días",
+        "rate_0": 44.9,
+        "n_0": 352,
+        "lost_0_m": 0.04,
+        "rate_1": 2.7,
+        "n_1": 592,
+        "lost_1_m": 0.0
+      }
+    ],
+    "resort": [
+      {
+        "bin": "0 a 7 días",
+        "rate_0": 7.2,
+        "n_0": 5230,
+        "lost_0_m": 0.06,
+        "rate_1": 4.7,
+        "n_1": 3314,
+        "lost_1_m": 0.03
+      },
+      {
+        "bin": "8 a 30 días",
+        "rate_0": 26.5,
+        "n_0": 3085,
+        "lost_0_m": 0.32,
+        "rate_1": 17.4,
+        "n_1": 3114,
+        "lost_1_m": 0.24
+      },
+      {
+        "bin": "31 a 90 días",
+        "rate_0": 36.2,
+        "n_0": 4266,
+        "lost_0_m": 0.81,
+        "rate_1": 25.8,
+        "n_1": 4166,
+        "lost_1_m": 0.57
+      },
+      {
+        "bin": "91 a 180 días",
+        "rate_0": 38.5,
+        "n_0": 3595,
+        "lost_0_m": 0.98,
+        "rate_1": 28.0,
+        "n_1": 3828,
+        "lost_1_m": 0.74
+      },
+      {
+        "bin": "181 a 365 días",
+        "rate_0": 35.7,
+        "n_0": 3600,
+        "lost_0_m": 0.84,
+        "rate_1": 35.2,
+        "n_1": 2930,
+        "lost_1_m": 0.77
+      },
+      {
+        "bin": "Más de 365 días",
+        "rate_0": 31.6,
+        "n_0": 250,
+        "lost_0_m": 0.03,
+        "rate_1": 11.9,
+        "n_1": 67,
+        "lost_1_m": 0.0
+      }
+    ]
+  },
+  "ladder": {
+    "all": [
+      {
+        "requests": 0,
+        "label": "0 peticiones",
+        "rate_all": 48.3,
+        "n_all": 69122,
+        "rate_nd": 34.7,
+        "n_nd": 54416
+      },
+      {
+        "requests": 1,
+        "label": "1 petición",
+        "rate_all": 22.2,
+        "n_all": 32718,
+        "rate_nd": 22.2,
+        "n_nd": 32682
+      },
+      {
+        "requests": 2,
+        "label": "2 peticiones",
+        "rate_all": 22.3,
+        "n_all": 12755,
+        "rate_nd": 22.3,
+        "n_nd": 12750
+      },
+      {
+        "requests": 3,
+        "label": "3 peticiones",
+        "rate_all": 18.1,
+        "n_all": 2436,
+        "rate_nd": 18.1,
+        "n_nd": 2435
+      },
+      {
+        "requests": 4,
+        "label": "4 peticiones",
+        "rate_all": 10.8,
+        "n_all": 324,
+        "rate_nd": 10.8,
+        "n_nd": 324
+      },
+      {
+        "requests": 5,
+        "label": "5 peticiones",
+        "rate_all": 5.0,
+        "n_all": 40,
+        "rate_nd": 5.0,
+        "n_nd": 40
+      }
+    ],
+    "city": [
+      {
+        "requests": 0,
+        "label": "0 peticiones",
+        "rate_all": 55.6,
+        "n_all": 47249,
+        "rate_nd": 39.0,
+        "n_nd": 34390
+      },
+      {
+        "requests": 1,
+        "label": "1 petición",
+        "rate_all": 22.3,
+        "n_all": 21082,
+        "rate_nd": 22.2,
+        "n_nd": 21059
+      },
+      {
+        "requests": 2,
+        "label": "2 peticiones",
+        "rate_all": 21.5,
+        "n_all": 8008,
+        "rate_nd": 21.5,
+        "n_nd": 8004
+      },
+      {
+        "requests": 3,
+        "label": "3 peticiones",
+        "rate_all": 17.9,
+        "n_all": 1542,
+        "rate_nd": 17.8,
+        "n_nd": 1541
+      },
+      {
+        "requests": 4,
+        "label": "4 peticiones",
+        "rate_all": 11.0,
+        "n_all": 182,
+        "rate_nd": 11.0,
+        "n_nd": 182
+      },
+      {
+        "requests": 5,
+        "label": "5 peticiones",
+        "rate_all": 3.8,
+        "n_all": 26,
+        "rate_nd": 3.8,
+        "n_nd": 26
+      }
+    ],
+    "resort": [
+      {
+        "requests": 0,
+        "label": "0 peticiones",
+        "rate_all": 32.7,
+        "n_all": 21873,
+        "rate_nd": 27.4,
+        "n_nd": 20026
+      },
+      {
+        "requests": 1,
+        "label": "1 petición",
+        "rate_all": 22.2,
+        "n_all": 11636,
+        "rate_nd": 22.2,
+        "n_nd": 11623
+      },
+      {
+        "requests": 2,
+        "label": "2 peticiones",
+        "rate_all": 23.7,
+        "n_all": 4747,
+        "rate_nd": 23.7,
+        "n_nd": 4746
+      },
+      {
+        "requests": 3,
+        "label": "3 peticiones",
+        "rate_all": 18.6,
+        "n_all": 894,
+        "rate_nd": 18.6,
+        "n_nd": 894
+      },
+      {
+        "requests": 4,
+        "label": "4 peticiones",
+        "rate_all": 10.6,
+        "n_all": 142,
+        "rate_nd": 10.6,
+        "n_nd": 142
+      },
+      {
+        "requests": 5,
+        "label": "5 peticiones",
+        "rate_all": 7.1,
+        "n_all": 14,
+        "rate_nd": 7.1,
+        "n_nd": 14
+      }
+    ]
+  },
+  "simulator": {
+    "all": {
+      "total_lost_m": 13.121,
+      "pool1_engagement_m": 6.438,
+      "pool2_ota_long_m": 2.528,
+      "pool3_short_rebook_m": 4.155
+    },
+    "city": {
+      "total_lost_m": 7.719,
+      "pool1_engagement_m": 3.78,
+      "pool2_ota_long_m": 1.241,
+      "pool3_short_rebook_m": 2.697
+    },
+    "resort": {
+      "total_lost_m": 5.402,
+      "pool1_engagement_m": 2.658,
+      "pool2_ota_long_m": 1.287,
+      "pool3_short_rebook_m": 1.458
+    }
+  }
+};
+
+    if (!window.d3) {
+      function wrapSelection(nodes) {
+        const sel = {
+          _nodes: nodes,
+          selectAll(q) {
+            const out = [];
+            nodes.forEach(n => n.querySelectorAll(q).forEach(c => out.push(c)));
+            const s = wrapSelection(out);
+            s._parent = nodes[0] || null;
+            return s;
+          },
+          remove() { nodes.forEach(n => n.remove()); return sel; },
+          append(tag) {
+            const created = nodes.map(n => {
+              const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+              if (n.__data__ !== undefined) el.__data__ = n.__data__;
+              n.appendChild(el);
+              return el;
+            });
+            return wrapSelection(created);
+          },
+          attr(k, v) {
+            nodes.forEach((n, i) => {
+              const val = typeof v === 'function' ? v.call(n, n.__data__, i) : v;
+              n.setAttribute(k, val);
+            });
+            return sel;
+          },
+          style(k, v) {
+            nodes.forEach((n, i) => {
+              n.style[k] = typeof v === 'function' ? v.call(n, n.__data__, i) : v;
+            });
+            return sel;
+          },
+          text(v) {
+            nodes.forEach((n, i) => {
+              n.textContent = typeof v === 'function' ? v.call(n, n.__data__, i) : v;
+            });
+            return sel;
+          },
+          datum(d) { nodes.forEach(n => { n.__data__ = d; }); return sel; },
+          data(arr) {
+            return {
+              join(tag) {
+                const parent = nodes[0] ? nodes[0].parentNode : sel._parent;
+                nodes.forEach(n => n.remove());
+                const created = arr.map(d => {
+                  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+                  el.__data__ = d;
+                  if (parent) parent.appendChild(el);
+                  return el;
+                });
+                return wrapSelection(created);
+              }
+            };
+          },
+          filter(fn) { return wrapSelection(nodes.filter((n, i) => fn.call(n, n.__data__, i))); },
+          on(ev, fn) { nodes.forEach(n => n.addEventListener(ev, e => fn.call(n, e, n.__data__))); return sel; },
+          transition() { return sel; },
+          duration() { return sel; },
+          ease() { return sel; }
+        };
+        return sel;
+      }
+      const origSelect = el => {
+        const node = typeof el === 'string' ? document.querySelector(el) : el;
+        const s = wrapSelection(node ? [node] : []);
+        const origSA = s.selectAll.bind(s);
+        s.selectAll = q => { const r = origSA(q); r._parent = node; return r; };
+        return s;
+      };
+      window.d3 = {
+        select: origSelect,
+        selectAll: q => wrapSelection(Array.from(document.querySelectorAll(q))),
+        easeCubicOut: t => 1 - Math.pow(1 - t, 3),
+        curveMonotoneX: 'monotoneX',
+        scaleLinear() {
+          let d0 = 0, d1 = 1, r0 = 0, r1 = 1;
+          const f = v => r0 + ((v - d0) / (d1 - d0 || 1)) * (r1 - r0);
+          f.domain = a => { d0 = a[0]; d1 = a[1]; return f; };
+          f.range = a => { r0 = a[0]; r1 = a[1]; return f; };
+          return f;
+        },
+        scaleBand() {
+          let dom = [], r0 = 0, r1 = 1, pad = 0;
+          const f = v => {
+            const idx = dom.indexOf(v);
+            const step = (r1 - r0) / Math.max(1, dom.length);
+            return r0 + idx * step + (step * pad) / 2;
+          };
+          f.domain = a => { dom = a; return f; };
+          f.range = a => { r0 = a[0]; r1 = a[1]; return f; };
+          f.padding = p => { pad = p; return f; };
+          f.bandwidth = () => ((r1 - r0) / Math.max(1, dom.length)) * (1 - pad);
+          return f;
+        },
+        scalePoint() {
+          let dom = [], r0 = 0, r1 = 1, pad = 0;
+          const f = v => {
+            const idx = dom.indexOf(v);
+            const step = (r1 - r0) / Math.max(1, dom.length - 1 + 2 * pad);
+            return r0 + (idx + pad) * step;
+          };
+          f.domain = a => { dom = a; return f; };
+          f.range = a => { r0 = a[0]; r1 = a[1]; return f; };
+          f.padding = p => { pad = p; return f; };
+          return f;
+        },
+        line() {
+          let fx = d => d[0], fy = d => d[1];
+          const gen = arr => arr.map((d, i) => `${i === 0 ? 'M' : 'L'}${fx(d)},${fy(d)}`).join(' ');
+          gen.x = fn => { fx = fn; return gen; };
+          gen.y = fn => { fy = fn; return gen; };
+          gen.curve = () => gen;
+          return gen;
+        },
+        area() {
+          let fx = d => d[0], fy0 = () => 0, fy1 = d => d[1];
+          const gen = arr => {
+            const top = arr.map((d, i) => `${i === 0 ? 'M' : 'L'}${fx(d)},${typeof fy1 === 'function' ? fy1(d) : fy1}`).join(' ');
+            const bot = [...arr].reverse().map(d => `L${fx(d)},${typeof fy0 === 'function' ? fy0(d) : fy0}`).join(' ');
+            return `${top} ${bot} Z`;
+          };
+          gen.x = fn => { fx = fn; return gen; };
+          gen.y0 = fn => { fy0 = typeof fn === 'function' ? fn : () => fn; return gen; };
+          gen.y1 = fn => { fy1 = fn; return gen; };
+          gen.curve = () => gen;
+          return gen;
+        }
+      };
+      document.getElementById('engine-badge').textContent = 'SVG (sin conexión)';
+    } else {
+      document.getElementById('engine-badge').textContent = 'D3.js v' + (d3.version || '7');
+    }
+
+    const state = {
+      scope: 'all',
+      mariMode: 'all_rates',
+      cap2View: 'sankey',
+      dbMode: 'all_rates',
+      seasMode: 'rev',
+      s1: 25,
+      s2: 30,
+      s3: 20
+    };
+
+    const fmtInt = n => n.toLocaleString('es-ES');
+    const fmtPct = n => n.toFixed(1).replace('.', ',') + ' %';
+    const fmtEurM = n => n.toFixed(2).replace('.', ',') + ' M€';
+
+    const tooltip = document.getElementById('tooltip');
+    function showTooltip(evt, html) {
+      tooltip.innerHTML = html;
+      tooltip.style.opacity = '1';
+      moveTooltip(evt);
+    }
+    function moveTooltip(evt) {
+      const pad = 16;
+      let x = evt.clientX + pad;
+      let y = evt.clientY + pad;
+      const rect = tooltip.getBoundingClientRect();
+      if (x + rect.width > window.innerWidth - 12) x = evt.clientX - rect.width - pad;
+      if (y + rect.height > window.innerHeight - 12) y = evt.clientY - rect.height - pad;
+      tooltip.style.left = x + 'px';
+      tooltip.style.top = y + 'px';
+    }
+    function hideTooltip() { tooltip.style.opacity = '0'; }
+
+    function updateKPIs() {
+      const k = STORY_DATA.kpis[state.scope];
+      const scopeName = state.scope === 'all' ? 'ambos hoteles' : (state.scope === 'city' ? 'City Hotel (Lisboa)' : 'Resort Hotel (Algarve)');
+      document.getElementById('kpi-bookings').textContent = fmtInt(k.bookings);
+      document.getElementById('kpi-bookings-note').textContent = `ADR mediano: ${k.adr_median.toFixed(1).replace('.', ',')} € en ${scopeName}`;
+      document.getElementById('kpi-cancel-rate').textContent = fmtPct(k.cancel_rate);
+      document.getElementById('kpi-cancel-note').textContent = `${fmtInt(k.canceled)} reservas anuladas antes del registro`;
+      document.getElementById('kpi-gap').textContent = `${k.prt_cancel_rate.toFixed(1).replace('.', ',')}% frente a ${k.int_cancel_rate.toFixed(1).replace('.', ',')}%`;
+      document.getElementById('kpi-gap-note').textContent = `En Online TA sin depósito: ${k.ota_prt_rate.toFixed(1).replace('.', ',')}% frente a ${k.ota_int_rate.toFixed(1).replace('.', ',')}% (${k.ota_int_share.toFixed(0)}% vol. int.)`;
+      document.getElementById('kpi-lost-rev').textContent = fmtEurM(k.rev_unprotected_m);
+      document.getElementById('kpi-lost-note').textContent = `De ${fmtEurM(k.rev_canceled_m)} cancelados (${fmtEurM(k.rev_nonref_m)} Non Refund)`;
+      document.getElementById('sim-total-inline').textContent = fmtEurM(k.rev_unprotected_m);
+    }
+
+    function renderMarimekko() {
+      const svgEl = document.getElementById('svg-marimekko');
+      const data = STORY_DATA.marimekko[state.scope][state.mariMode];
+      const W = 960, H = 420;
+      const m = { top: 44, right: 20, bottom: 54, left: 54 };
+      const iw = W - m.left - m.right;
+      const ih = H - m.top - m.bottom;
+
+      const totalBookings = data.reduce((acc, d) => acc + d.bookings, 0);
+      let cursor = 0;
+      const layout = data.map(d => {
+        const w = (d.bookings / totalBookings) * iw;
+        const item = { ...d, x: cursor, w, sharePct: (100 * d.bookings / totalBookings) };
+        cursor += w;
+        return item;
+      });
+
+      const svg = d3.select(svgEl);
+      svg.selectAll('*').remove();
+      const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+      const y = d3.scaleLinear().domain([0, 100]).range([ih, 0]);
+
+      [0, 20, 40, 60, 80, 100].forEach(t => {
+        g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(t)).attr('y2', y(t))
+          .attr('stroke', '#e2e8f0').attr('stroke-dasharray', '3,3');
+        g.append('text').attr('x', -10).attr('y', y(t) + 4)
+          .attr('text-anchor', 'end').attr('fill', '#5f6c7b').attr('font-size', '11.5px')
+          .text(t + ' %');
+      });
+
+      const cols = g.selectAll('.mari-col')
+        .data(layout, d => d.code)
+        .join('g')
+        .attr('class', 'mari-col')
+        .attr('transform', d => `translate(${d.x},0)`)
+        .style('cursor', 'pointer');
+
+      cols.append('rect')
+        .attr('x', 0.8)
+        .attr('width', d => Math.max(1, d.w - 1.6))
+        .attr('y', 0)
+        .attr('height', d => ih - (d.cancel_rate / 100) * ih)
+        .attr('fill', d => d.code === 'PRT' ? '#cbd5e1' : '#0072B2')
+        .attr('opacity', d => d.code === 'PRT' ? 0.65 : 0.78);
+
+      cols.append('rect')
+        .attr('x', 0.8)
+        .attr('width', d => Math.max(1, d.w - 1.6))
+        .attr('y', ih)
+        .attr('height', 0)
+        .attr('fill', d => d.code === 'PRT' ? '#D55E00' : '#E07A5F')
+        .transition().duration(600).ease(d3.easeCubicOut)
+        .attr('y', d => ih - (d.cancel_rate / 100) * ih)
+        .attr('height', d => (d.cancel_rate / 100) * ih);
+
+      cols.filter(d => d.w >= 36)
+        .append('text')
+        .attr('x', d => d.w / 2)
+        .attr('y', d => ih - ((d.cancel_rate / 100) * ih) / 2 - 4)
+        .attr('text-anchor', 'middle').attr('fill', '#ffffff')
+        .attr('font-weight', '700').attr('font-size', d => d.w > 70 ? '12.5px' : '10px')
+        .text(d => d.code);
+
+      cols.filter(d => d.w >= 36)
+        .append('text')
+        .attr('x', d => d.w / 2)
+        .attr('y', d => ih - ((d.cancel_rate / 100) * ih) / 2 + 12)
+        .attr('text-anchor', 'middle').attr('fill', '#ffffff')
+        .attr('font-weight', '600').attr('font-size', d => d.w > 70 ? '11.5px' : '9.5px')
+        .text(d => d.cancel_rate.toFixed(1).replace('.', ',') + '%');
+
+      cols.filter(d => d.w < 36 && d.w >= 9)
+        .append('text')
+        .attr('transform', d => `translate(${d.w / 2}, -7) rotate(-65)`)
+        .attr('text-anchor', 'start').attr('fill', '#334155')
+        .attr('font-size', '10px').attr('font-weight', '700')
+        .text(d => `${d.code} (${d.cancel_rate.toFixed(0)}%)`);
+
+      cols.on('mousemove', (evt, d) => {
+        showTooltip(evt, `
+          <div class="tt-title">${d.name} (${d.code})</div>
+          <div class="tt-row"><span>Volumen de reservas:</span><span class="tt-val">${fmtInt(d.bookings)} (${d.sharePct.toFixed(1).replace('.', ',')}%)</span></div>
+          <div class="tt-row"><span>Canceladas:</span><span class="tt-val" style="color:#FDBA74">${fmtInt(d.canceled)} (${fmtPct(d.cancel_rate)})</span></div>
+          <div class="tt-row"><span>ADR mediano:</span><span class="tt-val">${d.adr_median.toFixed(1).replace('.', ',')} €</span></div>
+          <div class="tt-row"><span>Pérdida sin depósito:</span><span class="tt-val">${fmtInt(d.rev_lost_unprot_k)} k€</span></div>
+        `);
+      }).on('mouseleave', hideTooltip);
+
+      g.append('text')
+        .attr('x', iw / 2).attr('y', ih + 38)
+        .attr('text-anchor', 'middle').attr('fill', '#475569')
+        .attr('font-size', '12px').attr('font-weight', '600')
+        .text(`Cuota proporcional de volumen entre los 15 mayores mercados emisores (N = ${fmtInt(totalBookings)} reservas)`);
+
+      const avgCancel = 100 * data.reduce((a, b) => a + b.canceled, 0) / totalBookings;
+      g.append('line')
+        .attr('x1', 0).attr('x2', iw).attr('y1', y(avgCancel)).attr('y2', y(avgCancel))
+        .attr('stroke', '#1b365d').attr('stroke-width', 1.6).attr('stroke-dasharray', '6,4');
+
+      g.append('rect')
+        .attr('x', iw - 216).attr('y', y(avgCancel) - 24)
+        .attr('width', 214).attr('height', 20).attr('fill', '#1b365d');
+      g.append('text')
+        .attr('x', iw - 109).attr('y', y(avgCancel) - 10)
+        .attr('text-anchor', 'middle').attr('fill', '#ffffff')
+        .attr('font-size', '10.8px').attr('font-weight', '700')
+        .text(`Media 15 países: ${avgCancel.toFixed(1).replace('.', ',')} % cancelación`);
+    }
+
+    function renderSankey() {
+      const svgEl = document.getElementById('svg-sankey');
+      const sk = STORY_DATA.sankey[state.scope];
+      const W = 960, H = 440;
+      const m = { top: 36, right: 165, bottom: 20, left: 168 };
+      const iw = W - m.left - m.right;
+      const ih = H - m.top - m.bottom;
+
+      const cols = [0, 1, 2, 3];
+      const nodeW = 18;
+      const colX = c => (c / 3) * (iw - nodeW);
+
+      const nodeMap = {};
+      sk.nodes.forEach(n => { nodeMap[n.id] = { ...n, inVal: 0, outVal: 0 }; });
+      sk.links.forEach(l => { nodeMap[l.source].outVal += l.value; nodeMap[l.target].inVal += l.value; });
+      Object.values(nodeMap).forEach(n => { n.val = Math.max(n.inVal, n.outVal); });
+
+      const padY = 18;
+      cols.forEach(c => {
+        const cNodes = Object.values(nodeMap).filter(n => n.col === c);
+        const totVal = cNodes.reduce((a, b) => a + b.val, 0);
+        const availH = ih - padY * (cNodes.length - 1);
+        let yCur = 0;
+        cNodes.forEach(n => {
+          n.x0 = colX(c); n.x1 = n.x0 + nodeW;
+          n.h = Math.max(8, (n.val / totVal) * availH);
+          n.y0 = yCur; n.y1 = yCur + n.h;
+          n.outOffset = 0; n.inOffset = 0;
+          yCur += n.h + padY;
+        });
+      });
+
+      const linksLayout = sk.links.map(l => ({ ...l })).sort((a, b) => b.value - a.value);
+      linksLayout.forEach(l => {
+        const s = nodeMap[l.source], t = nodeMap[l.target];
+        const hs = (l.value / s.val) * s.h, ht = (l.value / t.val) * t.h;
+        l.h = (hs + ht) / 2;
+        l.sy = s.y0 + s.outOffset + hs / 2;
+        l.ty = t.y0 + t.inOffset + ht / 2;
+        s.outOffset += hs; t.inOffset += ht;
+        l.sNode = s; l.tNode = t;
+      });
+
+      const nodeColor = kind => ({
+        prt: '#D55E00', int: '#0072B2',
+        grp: '#B45309', ota: '#1b365d', dir: '#0D9488',
+        nonref: '#B91C1C', nodep: '#475569',
+        can: '#D55E00', ok: '#009E73'
+      }[kind] || '#64748B');
+
+      const svg = d3.select(svgEl);
+      svg.selectAll('*').remove();
+      const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+
+      ['1. Origen PMS', '2. Canal', '3. Política depósito', '4. Resultado'].forEach((t, idx) => {
+        g.append('text')
+          .attr('x', colX(idx) + nodeW / 2).attr('y', -14)
+          .attr('text-anchor', 'middle').attr('fill', '#1b365d')
+          .attr('font-size', '11.5px').attr('font-weight', '700')
+          .text(t);
+      });
+
+      const pathGen = l => {
+        const x0 = l.sNode.x1, x1 = l.tNode.x0, xm = (x0 + x1) / 2;
+        return `M${x0},${l.sy} C${xm},${l.sy} ${xm},${l.ty} ${x1},${l.ty}`;
+      };
+
+      const linkSel = g.selectAll('.sk-link')
+        .data(linksLayout).join('path')
+        .attr('class', 'sk-link').attr('d', pathGen)
+        .attr('fill', 'none')
+        .attr('stroke', l => (l.source.includes('PRT') || l.source === 'Tarifa Non Refund' || l.target === 'Tarifa Non Refund' || l.target === 'Cancelada') ? '#D55E00' : '#0072B2')
+        .attr('stroke-width', l => Math.max(1.5, l.h))
+        .attr('stroke-opacity', l => (l.target === 'Tarifa Non Refund' || l.source === 'Tarifa Non Refund') ? 0.56 : 0.22)
+        .style('cursor', 'pointer')
+        .on('mousemove', function(evt, l) {
+          d3.selectAll('.sk-link').attr('stroke-opacity', 0.07);
+          d3.select(this).attr('stroke-opacity', 0.78);
+          const pct = (100 * l.value / sk.total).toFixed(1).replace('.', ',');
+          showTooltip(evt, `
+            <div class="tt-title">${l.source} hacia ${l.target}</div>
+            <div class="tt-row"><span>Reservas en flujo:</span><span class="tt-val">${fmtInt(l.value)}</span></div>
+            <div class="tt-row"><span>Peso sobre el total:</span><span class="tt-val">${pct} %</span></div>
+          `);
+        })
+        .on('mouseleave', function() {
+          linkSel.attr('stroke-opacity', l => (l.target === 'Tarifa Non Refund' || l.source === 'Tarifa Non Refund') ? 0.56 : 0.22);
+          hideTooltip();
+        });
+
+      const nodeSel = g.selectAll('.sk-node').data(Object.values(nodeMap)).join('g').attr('class', 'sk-node');
+      nodeSel.append('rect')
+        .attr('x', d => d.x0).attr('y', d => d.y0)
+        .attr('width', nodeW).attr('height', d => d.h)
+        .attr('fill', d => nodeColor(d.kind));
+
+      nodeSel.append('text')
+        .attr('x', d => d.col === 0 ? d.x0 - 10 : d.x1 + 9)
+        .attr('y', d => d.y0 + d.h / 2 - 5)
+        .attr('text-anchor', d => d.col === 0 ? 'end' : 'start')
+        .attr('fill', '#111827').attr('font-size', '11.2px').attr('font-weight', '700')
+        .text(d => d.id.replace('Origen: ', ''));
+
+      nodeSel.append('text')
+        .attr('x', d => d.col === 0 ? d.x0 - 10 : d.x1 + 9)
+        .attr('y', d => d.y0 + d.h / 2 + 10)
+        .attr('text-anchor', d => d.col === 0 ? 'end' : 'start')
+        .attr('fill', '#5f6c7b').attr('font-size', '10.4px')
+        .text(d => `${fmtInt(d.val)} (${(100 * d.val / sk.total).toFixed(1).replace('.', ',')}%)`);
+    }
+
+    function renderDumbbell() {
+      const svgEl = document.getElementById('svg-dumbbell');
+      const data = STORY_DATA.dumbbell[state.scope][state.dbMode];
+      const W = 960, H = 400;
+      const m = { top: 34, right: 66, bottom: 52, left: 335 };
+      const iw = W - m.left - m.right;
+      const ih = H - m.top - m.bottom;
+
+      const svg = d3.select(svgEl);
+      svg.selectAll('*').remove();
+      const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+
+      const x = d3.scaleLinear().domain([0, 100]).range([0, iw]);
+      const y = d3.scaleBand().domain(data.map(d => d.label)).range([0, ih]).padding(0.40);
+
+      [0, 20, 40, 60, 80, 100].forEach(t => {
+        g.append('line')
+          .attr('x1', x(t)).attr('x2', x(t)).attr('y1', 0).attr('y2', ih)
+          .attr('stroke', t === 0 ? '#94a3b8' : '#e2e8f0')
+          .attr('stroke-width', t === 0 ? 1.2 : 1)
+          .attr('stroke-dasharray', t === 0 ? 'none' : '3,3');
+        g.append('text')
+          .attr('x', x(t)).attr('y', ih + 22)
+          .attr('text-anchor', 'middle').attr('fill', '#5f6c7b').attr('font-size', '11.5px')
+          .text(t + ' %');
+      });
+
+      const rows = g.selectAll('.db-row')
+        .data(data).join('g')
+        .attr('class', 'db-row')
+        .attr('transform', d => `translate(0,${y(d.label) + y.bandwidth() / 2})`)
+        .style('cursor', 'pointer');
+
+      rows.append('line')
+        .attr('x1', -82).attr('x2', iw)
+        .attr('y1', 0).attr('y2', 0)
+        .attr('stroke', '#f1f5f9').attr('stroke-width', 1);
+
+      rows.append('text')
+        .attr('x', -92).attr('y', -3)
+        .attr('text-anchor', 'end').attr('fill', '#111827')
+        .attr('font-size', '12.2px').attr('font-weight', '700')
+        .text(d => d.label);
+
+      rows.append('text')
+        .attr('x', -92).attr('y', 13)
+        .attr('text-anchor', 'end').attr('fill', '#5f6c7b')
+        .attr('font-size', '10.8px')
+        .text(d => `N = ${fmtInt(d.total_n)} (${Math.round(100 * d.int_n / Math.max(1, d.total_n))} % int.)`);
+
+      rows.append('line')
+        .attr('x1', d => x(d.int_rate))
+        .attr('x2', d => x(d.int_rate))
+        .attr('y1', 0).attr('y2', 0)
+        .attr('stroke', '#94a3b8').attr('stroke-width', 3.5)
+        .transition().duration(550)
+        .attr('x2', d => x(d.prt_rate));
+
+      rows.append('circle')
+        .attr('cx', d => x(d.int_rate)).attr('cy', 0)
+        .attr('r', 7.5).attr('fill', '#0072B2').attr('stroke', '#ffffff').attr('stroke-width', 1.5);
+
+      rows.append('circle')
+        .attr('cx', d => x(d.int_rate)).attr('cy', 0)
+        .attr('r', 7.5).attr('fill', '#D55E00').attr('stroke', '#ffffff').attr('stroke-width', 1.5)
+        .transition().duration(550)
+        .attr('cx', d => x(d.prt_rate));
+
+      rows.append('text')
+        .attr('x', d => x(Math.min(d.int_rate, d.prt_rate)) - 13)
+        .attr('y', 4).attr('text-anchor', 'end')
+        .attr('fill', '#0072B2').attr('font-size', '11.5px').attr('font-weight', '700')
+        .text(d => fmtPct(d.int_rate));
+
+      rows.append('text')
+        .attr('x', d => x(Math.max(d.int_rate, d.prt_rate)) + 13)
+        .attr('y', 4).attr('text-anchor', 'start')
+        .attr('fill', '#D55E00').attr('font-size', '11.5px').attr('font-weight', '700')
+        .text(d => fmtPct(d.prt_rate));
+
+      rows.on('mousemove', (evt, d) => {
+        showTooltip(evt, `
+          <div class="tt-title">${d.label}</div>
+          <div class="tt-row"><span>Portugal (PRT):</span><span class="tt-val" style="color:#FDBA74">${fmtPct(d.prt_rate)} (N=${fmtInt(d.prt_n)})</span></div>
+          <div class="tt-row"><span>Internacional:</span><span class="tt-val" style="color:#7DD3FC">${fmtPct(d.int_rate)} (N=${fmtInt(d.int_n)})</span></div>
+          <div class="tt-row"><span>Diferencia:</span><span class="tt-val">+${d.gap.toFixed(1).replace('.', ',')} pp</span></div>
+        `);
+      }).on('mouseleave', hideTooltip);
+
+      g.append('text')
+        .attr('x', iw / 2).attr('y', ih + 44)
+        .attr('text-anchor', 'middle').attr('fill', '#475569').attr('font-size', '12px').attr('font-weight', '600')
+        .text('Tasa de cancelación comparada: Internacional (azul) frente a Portugal PRT (bermellón)');
+    }
+
+    function renderSeasonality() {
+      const svgEl = document.getElementById('svg-seasonality');
+      const data = STORY_DATA.seasonality;
+      const W = 960, H = 390;
+      const m = { top: 30, right: 34, bottom: 44, left: 66 };
+      const iw = W - m.left - m.right;
+      const ih = H - m.top - m.bottom;
+
+      const isRev = state.seasMode === 'rev';
+      const cityKey = isRev ? 'city_lost_m' : 'city_adr';
+      const resKey = isRev ? 'resort_lost_m' : 'resort_adr';
+      const yMax = isRev ? 1.9 : 210;
+
+      const svg = d3.select(svgEl);
+      svg.selectAll('*').remove();
+      const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+
+      const x = d3.scalePoint().domain(data.map(d => d.month)).range([0, iw]).padding(0.25);
+      const y = d3.scaleLinear().domain([0, yMax]).range([ih, 0]);
+
+      (isRev ? [0, 0.4, 0.8, 1.2, 1.6] : [0, 50, 100, 150, 200]).forEach(t => {
+        g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(t)).attr('y2', y(t))
+          .attr('stroke', '#e2e8f0').attr('stroke-dasharray', '3,3');
+        g.append('text').attr('x', -12).attr('y', y(t) + 4)
+          .attr('text-anchor', 'end').attr('fill', '#5f6c7b').attr('font-size', '11.5px')
+          .text(isRev ? t.toFixed(1).replace('.', ',') + ' M€' : t + ' €');
+      });
+
+      data.forEach(d => {
+        g.append('text').attr('x', x(d.month)).attr('y', ih + 24)
+          .attr('text-anchor', 'middle').attr('fill', '#334155')
+          .attr('font-size', '12px').attr('font-weight', '600').text(d.month);
+      });
+
+      const xJul = x('Jul'), xAgo = x('Ago');
+      g.append('rect')
+        .attr('x', xJul - 26).attr('y', 0)
+        .attr('width', (xAgo - xJul) + 52).attr('height', ih)
+        .attr('fill', '#fef3c7').attr('opacity', 0.45);
+
+      const opCity = state.scope === 'resort' ? 0.22 : 1;
+      const opRes = state.scope === 'city' ? 0.22 : 1;
+
+      g.append('path').datum(data)
+        .attr('d', d3.area().x(d => x(d.month)).y0(ih).y1(d => y(d[cityKey])).curve(d3.curveMonotoneX))
+        .attr('fill', '#0072B2').attr('opacity', 0.09 * opCity);
+      g.append('path').datum(data)
+        .attr('d', d3.area().x(d => x(d.month)).y0(ih).y1(d => y(d[resKey])).curve(d3.curveMonotoneX))
+        .attr('fill', '#E69F00').attr('opacity', 0.13 * opRes);
+
+      g.append('path').datum(data)
+        .attr('d', d3.line().x(d => x(d.month)).y(d => y(d[cityKey])).curve(d3.curveMonotoneX))
+        .attr('fill', 'none').attr('stroke', '#0072B2').attr('stroke-width', 3).attr('opacity', opCity);
+      g.append('path').datum(data)
+        .attr('d', d3.line().x(d => x(d.month)).y(d => y(d[resKey])).curve(d3.curveMonotoneX))
+        .attr('fill', 'none').attr('stroke', '#E69F00').attr('stroke-width', 3).attr('opacity', opRes);
+
+      g.selectAll('.pt-city').data(data).join('circle')
+        .attr('cx', d => x(d.month)).attr('cy', d => y(d[cityKey]))
+        .attr('r', 5.2).attr('fill', '#0072B2').attr('stroke', '#fff').attr('stroke-width', 1.5)
+        .attr('opacity', opCity).style('cursor', 'pointer')
+        .on('mousemove', (evt, d) => showTooltip(evt, `
+          <div class="tt-title">${d.month}. City Hotel (Lisboa)</div>
+          <div class="tt-row"><span>Pérdida sin depósito:</span><span class="tt-val" style="color:#FDBA74">${d.city_lost_m.toFixed(2).replace('.', ',')} M€</span></div>
+          <div class="tt-row"><span>Ingresos efectivos:</span><span class="tt-val">${d.city_ok_m.toFixed(2).replace('.', ',')} M€</span></div>
+          <div class="tt-row"><span>ADR mediano:</span><span class="tt-val">${d.city_adr.toFixed(1).replace('.', ',')} €</span></div>
+          <div class="tt-row"><span>Tasa cancelación:</span><span class="tt-val">${fmtPct(d.city_cancel_pct)}</span></div>
+        `)).on('mouseleave', hideTooltip);
+
+      g.selectAll('.pt-res').data(data).join('circle')
+        .attr('cx', d => x(d.month)).attr('cy', d => y(d[resKey]))
+        .attr('r', 5.2).attr('fill', '#E69F00').attr('stroke', '#fff').attr('stroke-width', 1.5)
+        .attr('opacity', opRes).style('cursor', 'pointer')
+        .on('mousemove', (evt, d) => showTooltip(evt, `
+          <div class="tt-title">${d.month}. Resort Hotel (Algarve)</div>
+          <div class="tt-row"><span>Pérdida sin depósito:</span><span class="tt-val" style="color:#FDBA74">${d.resort_lost_m.toFixed(2).replace('.', ',')} M€</span></div>
+          <div class="tt-row"><span>Ingresos efectivos:</span><span class="tt-val">${d.resort_ok_m.toFixed(2).replace('.', ',')} M€</span></div>
+          <div class="tt-row"><span>ADR mediano:</span><span class="tt-val">${d.resort_adr.toFixed(1).replace('.', ',')} €</span></div>
+          <div class="tt-row"><span>Tasa cancelación:</span><span class="tt-val">${fmtPct(d.resort_cancel_pct)}</span></div>
+        `)).on('mouseleave', hideTooltip);
+
+      const ago = data[7];
+      g.append('text')
+        .attr('x', x('Ago') - 14).attr('y', y(ago[resKey]) - 11)
+        .attr('text-anchor', 'end').attr('fill', '#92400e')
+        .attr('font-size', '11.5px').attr('font-weight', '700')
+        .text(isRev ? 'Pico Algarve en agosto: 1,70 M€ perdidos' : 'Pico Algarve en agosto: 189,0 €/noche (4,1x invierno)');
+    }
+
+    function renderLevers() {
+      const data = STORY_DATA.levers[state.scope];
+      const svgEl = document.getElementById('svg-levers');
+      const W = 580, H = 365;
+      const m = { top: 26, right: 22, bottom: 48, left: 48 };
+      const iw = W - m.left - m.right;
+      const ih = H - m.top - m.bottom;
+
+      const svg = d3.select(svgEl);
+      svg.selectAll('*').remove();
+      const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+
+      const x = d3.scalePoint().domain(data.map(d => d.bin)).range([0, iw]).padding(0.25);
+      const y = d3.scaleLinear().domain([0, 60]).range([ih, 0]);
+
+      [0, 15, 30, 45, 60].forEach(t => {
+        g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(t)).attr('y2', y(t))
+          .attr('stroke', '#e2e8f0').attr('stroke-dasharray', '3,3');
+        g.append('text').attr('x', -9).attr('y', y(t) + 4)
+          .attr('text-anchor', 'end').attr('fill', '#5f6c7b').attr('font-size', '11px')
+          .text(t + '%');
+      });
+
+      data.forEach(d => {
+        g.append('text').attr('x', x(d.bin)).attr('y', ih + 20)
+          .attr('text-anchor', 'middle').attr('fill', '#334155')
+          .attr('font-size', '10.2px').attr('font-weight', '600').text(d.bin);
+      });
+
+      g.append('path').datum(data)
+        .attr('d', d3.area().x(d => x(d.bin)).y0(d => y(d.rate_1)).y1(d => y(d.rate_0)).curve(d3.curveMonotoneX))
+        .attr('fill', '#fed7aa').attr('opacity', 0.42);
+
+      g.append('path').datum(data)
+        .attr('d', d3.line().x(d => x(d.bin)).y(d => y(d.rate_0)).curve(d3.curveMonotoneX))
+        .attr('fill', 'none').attr('stroke', '#D55E00').attr('stroke-width', 3);
+      g.append('path').datum(data)
+        .attr('d', d3.line().x(d => x(d.bin)).y(d => y(d.rate_1)).curve(d3.curveMonotoneX))
+        .attr('fill', 'none').attr('stroke', '#009E73').attr('stroke-width', 3);
+
+      g.selectAll('.p0').data(data).join('circle')
+        .attr('cx', d => x(d.bin)).attr('cy', d => y(d.rate_0))
+        .attr('r', 5.5).attr('fill', '#D55E00').attr('stroke', '#fff').attr('stroke-width', 1.4)
+        .style('cursor', 'pointer')
+        .on('mousemove', (evt, d) => showTooltip(evt, `
+          <div class="tt-title">Antelación: ${d.bin} (0 peticiones)</div>
+          <div class="tt-row"><span>Tasa cancelación:</span><span class="tt-val" style="color:#FDBA74">${fmtPct(d.rate_0)}</span></div>
+          <div class="tt-row"><span>Reservas sin depósito:</span><span class="tt-val">${fmtInt(d.n_0)}</span></div>
+          <div class="tt-row"><span>Ingresos perdidos:</span><span class="tt-val">${fmtEurM(d.lost_0_m)}</span></div>
+        `)).on('mouseleave', hideTooltip);
+
+      g.selectAll('.t0').data(data).join('text')
+        .attr('x', d => x(d.bin)).attr('y', d => y(d.rate_0) - 10)
+        .attr('text-anchor', 'middle').attr('fill', '#9a3412')
+        .attr('font-size', '10.6px').attr('font-weight', '700')
+        .text(d => d.rate_0.toFixed(1).replace('.', ',') + '%');
+
+      g.selectAll('.p1').data(data).join('circle')
+        .attr('cx', d => x(d.bin)).attr('cy', d => y(d.rate_1))
+        .attr('r', 5.5).attr('fill', '#009E73').attr('stroke', '#fff').attr('stroke-width', 1.4)
+        .style('cursor', 'pointer')
+        .on('mousemove', (evt, d) => showTooltip(evt, `
+          <div class="tt-title">Antelación: ${d.bin} (1 o más peticiones)</div>
+          <div class="tt-row"><span>Tasa cancelación:</span><span class="tt-val" style="color:#6EE7B7">${fmtPct(d.rate_1)}</span></div>
+          <div class="tt-row"><span>Reducción de riesgo:</span><span class="tt-val">${(d.rate_0 - d.rate_1).toFixed(1).replace('.', ',')} pp menos</span></div>
+          <div class="tt-row"><span>Reservas sin depósito:</span><span class="tt-val">${fmtInt(d.n_1)}</span></div>
+        `)).on('mouseleave', hideTooltip);
+
+      g.selectAll('.t1').data(data).join('text')
+        .attr('x', d => x(d.bin)).attr('y', d => y(d.rate_1) + 18)
+        .attr('text-anchor', 'middle').attr('fill', '#065f46')
+        .attr('font-size', '10.6px').attr('font-weight', '700')
+        .text(d => d.rate_1.toFixed(1).replace('.', ',') + '%');
+
+      g.append('text').attr('x', iw / 2).attr('y', ih + 42)
+        .attr('text-anchor', 'middle').attr('fill', '#475569').attr('font-size', '11.5px').attr('font-weight', '600')
+        .text('Tramo de antelación de la reserva (lead_time)');
+
+      const lad = STORY_DATA.ladder[state.scope];
+      const svgLad = d3.select(document.getElementById('svg-ladder'));
+      svgLad.selectAll('*').remove();
+      const W2 = 380, H2 = 365;
+      const m2 = { top: 18, right: 54, bottom: 36, left: 96 };
+      const iw2 = W2 - m2.left - m2.right, ih2 = H2 - m2.top - m2.bottom;
+      const g2 = svgLad.append('g').attr('transform', `translate(${m2.left},${m2.top})`);
+
+      const x2 = d3.scaleLinear().domain([0, 46]).range([0, iw2]);
+      const y2 = d3.scaleBand().domain(lad.map(d => d.label)).range([0, ih2]).padding(0.30);
+
+      lad.forEach(d => {
+        const gy = y2(d.label);
+        g2.append('text').attr('x', -10).attr('y', gy + y2.bandwidth() / 2 + 4)
+          .attr('text-anchor', 'end').attr('fill', '#111827').attr('font-size', '11px').attr('font-weight', '600')
+          .text(d.label);
+
+        g2.append('rect').attr('x', 0).attr('y', gy)
+          .attr('width', 0).attr('height', y2.bandwidth())
+          .attr('fill', d.requests === 0 ? '#D55E00' : '#009E73')
+          .attr('opacity', d.requests === 0 ? 0.9 : 0.72 + d.requests * 0.05)
+          .style('cursor', 'pointer')
+          .on('mousemove', evt => showTooltip(evt, `
+            <div class="tt-title">${d.label} (sin depósito)</div>
+            <div class="tt-row"><span>Cancelación No Deposit:</span><span class="tt-val">${fmtPct(d.rate_nd)}</span></div>
+            <div class="tt-row"><span>Volumen No Deposit:</span><span class="tt-val">${fmtInt(d.n_nd)} reservas</span></div>
+            <div class="tt-row"><span>Cancelación bruta total:</span><span class="tt-val">${fmtPct(d.rate_all)}</span></div>
+          `))
+          .on('mouseleave', hideTooltip)
+          .transition().duration(550).attr('width', x2(d.rate_nd));
+
+        g2.append('text').attr('x', x2(d.rate_nd) + 7).attr('y', gy + y2.bandwidth() / 2 + 4)
+          .attr('fill', d.requests === 0 ? '#9a3412' : '#065f46').attr('font-size', '11px').attr('font-weight', '700')
+          .text(fmtPct(d.rate_nd));
+      });
+    }
+
+    function renderSimulator() {
+      const sim = STORY_DATA.simulator[state.scope];
+      document.getElementById('pool1-lbl').textContent = fmtEurM(sim.pool1_engagement_m);
+      document.getElementById('pool2-lbl').textContent = fmtEurM(sim.pool2_ota_long_m);
+      document.getElementById('pool3-lbl').textContent = fmtEurM(sim.pool3_short_rebook_m);
+
+      document.getElementById('val-s1').textContent = state.s1 + ' %';
+      document.getElementById('val-s2').textContent = state.s2 + ' %';
+      document.getElementById('val-s3').textContent = state.s3 + ' %';
+
+      const sav1 = sim.pool1_engagement_m * (state.s1 / 100);
+      const sav2 = sim.pool2_ota_long_m * (state.s2 / 100);
+      const sav3 = sim.pool3_short_rebook_m * (state.s3 / 100);
+      const totalSaved = sav1 + sav2 + sav3;
+      const remLost = Math.max(0, sim.total_lost_m - totalSaved);
+      const pctSaved = 100 * totalSaved / Math.max(0.001, sim.total_lost_m);
+
+      document.getElementById('sim-headline-saving').textContent =
+        `Recuperación estimada: +${fmtEurM(totalSaved)} (${pctSaved.toFixed(1).replace('.', ',')} % de la pérdida sin depósito)`;
+
+      const bars = [
+        { label: 'Pérdida actual sin depósito', val: sim.total_lost_m, color: '#D55E00' },
+        { label: '1. Contacto microcompromiso', val: sav1, color: '#009E73' },
+        { label: '2. Depósito parcial OTA (>90 d)', val: sav2, color: '#0D9488' },
+        { label: '3. Reventa ágil (hasta 90 d)', val: sav3, color: '#0072B2' },
+        { label: 'Pérdida residual tras medidas', val: remLost, color: '#64748b' }
+      ];
+
+      const svg = d3.select(document.getElementById('svg-simulator'));
+      svg.selectAll('*').remove();
+      const W = 540, H = 355;
+      const m = { top: 20, right: 80, bottom: 28, left: 196 };
+      const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+      const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+
+      const x = d3.scaleLinear().domain([0, sim.total_lost_m * 1.12]).range([0, iw]);
+      const y = d3.scaleBand().domain(bars.map(b => b.label)).range([0, ih]).padding(0.32);
+
+      bars.forEach(b => {
+        const gy = y(b.label);
+        g.append('text').attr('x', -10).attr('y', gy + y.bandwidth() / 2 + 4)
+          .attr('text-anchor', 'end').attr('fill', '#111827').attr('font-size', '11.2px').attr('font-weight', '600')
+          .text(b.label);
+
+        g.append('rect').attr('x', 0).attr('y', gy)
+          .attr('width', x(b.val)).attr('height', y.bandwidth())
+          .attr('fill', b.color);
+
+        g.append('text').attr('x', x(b.val) + 8).attr('y', gy + y.bandwidth() / 2 + 4)
+          .attr('fill', '#111827').attr('font-size', '11.6px').attr('font-weight', '700')
+          .text(fmtEurM(b.val));
+      });
+    }
+
+    function renderAll() {
+      updateKPIs();
+      renderMarimekko();
+      if (state.cap2View === 'sankey') renderSankey(); else renderDumbbell();
+      renderSeasonality();
+      renderLevers();
+      renderSimulator();
+    }
+
+    document.querySelectorAll('.scope-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.scope-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.scope = btn.dataset.scope;
+        renderAll();
+      });
+    });
+
+    document.getElementById('btn-mari-all').addEventListener('click', function() {
+      state.mariMode = 'all_rates';
+      this.classList.add('active-risk');
+      document.getElementById('btn-mari-nd').classList.remove('active');
+      renderMarimekko();
+    });
+    document.getElementById('btn-mari-nd').addEventListener('click', function() {
+      state.mariMode = 'no_deposit';
+      this.classList.add('active');
+      document.getElementById('btn-mari-all').classList.remove('active-risk');
+      renderMarimekko();
+    });
+
+    document.getElementById('btn-cap2-sankey').addEventListener('click', function() {
+      state.cap2View = 'sankey';
+      this.classList.add('active');
+      document.getElementById('btn-cap2-dumbbell').classList.remove('active');
+      document.getElementById('wrap-sankey').style.display = 'block';
+      document.getElementById('wrap-dumbbell').style.display = 'none';
+      document.getElementById('dumbbell-subtoggle').style.display = 'none';
+      renderSankey();
+    });
+    document.getElementById('btn-cap2-dumbbell').addEventListener('click', function() {
+      state.cap2View = 'dumbbell';
+      this.classList.add('active');
+      document.getElementById('btn-cap2-sankey').classList.remove('active');
+      document.getElementById('wrap-sankey').style.display = 'none';
+      document.getElementById('wrap-dumbbell').style.display = 'block';
+      document.getElementById('dumbbell-subtoggle').style.display = 'flex';
+      renderDumbbell();
+    });
+    document.getElementById('btn-db-all').addEventListener('click', function() {
+      state.dbMode = 'all_rates';
+      this.classList.add('active-risk');
+      document.getElementById('btn-db-nd').classList.remove('active');
+      renderDumbbell();
+    });
+    document.getElementById('btn-db-nd').addEventListener('click', function() {
+      state.dbMode = 'no_deposit';
+      this.classList.add('active');
+      document.getElementById('btn-db-all').classList.remove('active-risk');
+      renderDumbbell();
+    });
+
+    document.getElementById('btn-seas-rev').addEventListener('click', function() {
+      state.seasMode = 'rev';
+      this.classList.add('active');
+      document.getElementById('btn-seas-adr').classList.remove('active');
+      renderSeasonality();
+    });
+    document.getElementById('btn-seas-adr').addEventListener('click', function() {
+      state.seasMode = 'adr';
+      this.classList.add('active');
+      document.getElementById('btn-seas-rev').classList.remove('active');
+      renderSeasonality();
+    });
+
+    function setSimPresets(v1, v2, v3, activeId) {
+      state.s1 = v1; state.s2 = v2; state.s3 = v3;
+      document.getElementById('slider-1').value = v1;
+      document.getElementById('slider-2').value = v2;
+      document.getElementById('slider-3').value = v3;
+      ['btn-sim-recommended', 'btn-sim-ambitious', 'btn-sim-zero'].forEach(id => {
+        document.getElementById(id).classList.toggle('active', id === activeId);
+      });
+      renderSimulator();
+    }
+    document.getElementById('btn-sim-recommended').addEventListener('click', () => setSimPresets(25, 30, 20, 'btn-sim-recommended'));
+    document.getElementById('btn-sim-ambitious').addEventListener('click', () => setSimPresets(40, 50, 35, 'btn-sim-ambitious'));
+    document.getElementById('btn-sim-zero').addEventListener('click', () => setSimPresets(0, 0, 0, 'btn-sim-zero'));
+
+    ['1', '2', '3'].forEach(idx => {
+      document.getElementById('slider-' + idx).addEventListener('input', function() {
+        state['s' + idx] = Number(this.value);
+        ['btn-sim-recommended', 'btn-sim-ambitious', 'btn-sim-zero'].forEach(id => document.getElementById(id).classList.remove('active'));
+        renderSimulator();
+      });
+    });
+
+    const sections = ['inicio', 'cap1', 'cap2', 'cap3', 'cap4', 'cap5', 'anexo'];
+    window.addEventListener('scroll', () => {
+      const pos = window.scrollY + 120;
+      let current = 'inicio';
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= pos) current = id;
+      }
+      document.querySelectorAll('.toc-link').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+      });
+    });
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
